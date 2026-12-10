@@ -12,13 +12,13 @@ hudaayah/
 │   ├── apps/
 │   │   ├── accounts/            # User (multi-provider), Google/Apple auth, sessions
 │   │   ├── quran_content/       # QuranFoundationClient adapter, content proxy, provenance
-│   │   ├── lessons/             # Lesson definitions, ordering
-│   │   ├── exercises/           # Exercise defs + server-side grading
+│   │   ├── lessons/             # Surah metadata (ranks, review), lessons, generator command
+│   │   ├── exercises/           # Exercise defs (references only), generators, grading
 │   │   ├── progress/            # Attempts, UserProgress, daily activity
 │   │   ├── review/              # Spaced repetition (SM-2 trimmed), ReviewItem
 │   │   ├── gamification/        # XP, streak, daily goal
 │   │   └── common/              # shared utils, error envelope, request IDs
-│   ├── seed/                    # Al-Fatihah seed JSON + loader
+│   ├── seed/                    # Curated lesson seed JSON (IDs only) + loader
 │   ├── tests/
 │   ├── requirements/
 │   └── manage.py
@@ -29,10 +29,10 @@ hudaayah/
 │       ├── features/
 │       │   ├── authentication/
 │       │   ├── onboarding/
-│       │   ├── learning_path/
+│       │   ├── learn/           # Learn tab: review, continue, lessons by surah
 │       │   ├── lessons/
 │       │   ├── exercises/
-│       │   ├── quran_reader/
+│       │   ├── quran_reader/    # Read tab: surah list, order control, reader
 │       │   ├── audio/
 │       │   ├── progress/
 │       │   └── profile/

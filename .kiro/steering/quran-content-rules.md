@@ -5,8 +5,12 @@ Treat every rule here as a guardrail, not a guideline.
 
 ## Source of truth
 - Quran Arabic text, translations, word-by-word, and audio come from QF at runtime.
-- Do NOT hardcode Quran verse text into source or seed files. Seed files reference QF
-  resources by stable IDs; the text is fetched through the backend adapter.
+- Do NOT hardcode Quran verse text into source, seed or generated-exercise data. Seed
+  files reference QF resources by stable IDs; the text is fetched through the backend
+  adapter.
+- This includes word-order tokens and multiple-choice options built from Quran words:
+  store verse keys, word positions and IDs only, and resolve the text from QF when
+  serving the exercise.
 - Do NOT invent, alter, paraphrase, or "correct" any Quran verse, translation, or
   transliteration. The Quran text must not be modified in any way.
 
@@ -38,5 +42,8 @@ A translation or explanation must NEVER be presented as if it were the Quran its
 ## Content production workflow
 QF/approved source -> curriculum design -> lesson draft -> exercise generation ->
 HUMAN REVIEW by a qualified reviewer -> content QA -> publication.
-AI may draft exercises but is never the source of truth for Quranic content.
+AI or scripts may draft exercises but are never the source of truth for Quranic content.
+Generated lessons stay `draft` or `in_review` until a qualified reviewer approves them.
+Publishing is per surah and records who reviewed it and when. Generators never modify
+published lessons.
 No content is production-approved until its applicable terms + accuracy are reviewed.

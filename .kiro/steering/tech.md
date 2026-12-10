@@ -18,12 +18,17 @@
 - Access token lifetime ~3600s. Cache it; re-request before expiry; on HTTP 401 clear
   token, re-request once, retry once.
 - Every content request sends headers `x-auth-token` and `x-client-id`.
-- Pre-live base URLs: auth `https://prelive-oauth2.quran.foundation`,
-  API `https://apis-prelive.quran.foundation`, content path `/content/api/v4/...`.
-- Pre-live contains ONLY surah 1 (Al-Fatihah) and surah 2 (Al-Baqarah). Perfect for MVP.
-- Production (`apis.quran.foundation` / `oauth2.quran.foundation`) needs separate
-  approval; only required when expanding beyond Al-Baqarah.
-- Never mix pre-live and production credentials/hosts/tokens.
+- **Production is approved and is the default for the public app**: auth
+  `https://oauth2.quran.foundation`, API `https://apis.quran.foundation`, content path
+  `/content/api/v4/...` (`QF_ENV=production`).
+- Pre-live (`https://prelive-oauth2.quran.foundation`,
+  `https://apis-prelive.quran.foundation`) contains only surahs 1 and 2. Use it for
+  local development and tests only.
+- Never mix pre-live and production credentials/hosts/tokens. Token and content cache
+  keys include `QF_ENV`.
+- `content` is a retained grant on this client. If production returns 403, move to the
+  granular `content.quran.read`, `content.translations.read`, `content.audio.read` and
+  `content.metadata.read` scopes. Request only scopes in use.
 - Cache QF content **at most 1 week**. Durable offline requires Content Sync APIs
   (deferred post-MVP), not a homegrown mirror.
 - Fonts and Mushaf images MAY be bundled in the app (with attribution + active

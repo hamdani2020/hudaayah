@@ -14,22 +14,29 @@ spaced repetition, and UX — NOT owning a Quran database.
 All Muslims who want to make Quran learning a daily habit. Mixed Arabic literacy:
 support both meaning-focused learners and memorization-focused learners.
 
-## MVP scope (pilot)
-- One surah: **Al-Fatihah** (7 ayahs), end-to-end learning loop.
-- Three exercise types only: `multiple_choice`, `word_order`, `listening_recall`.
-- Google + Apple Sign-In.
-- Server-side grading, XP, streak, daily goal.
-- Vocabulary spaced-repetition reviews active at pilot (ayah-recall review modeled but
-  not required in pilot UI).
-- Online-first. No offline sync in MVP.
+## Current scope (post-MVP, public launch)
+The MVP pilot (Al-Fatihah and Al-Baqarah 1-5) is finished and was tested with real
+users. Hudaayah is now going public on Google Play with the **full Quran**.
+- All 114 surahs are readable and listenable from QF content.
+- Lessons for every surah are generated from QF data, **reviewed by a qualified human**,
+  and published surah by surah, shortest surahs first. Unreviewed lessons are never shown.
+- Learners choose the surah order: **Shortest first** (by word count, Mushaf order as
+  tie-break, Al-Fatihah pinned first) or **Mushaf order**. This is one path with two
+  views, not multiple learning paths.
+- Learners can open any published lesson. There is no lesson locking.
+- Three exercise types: `multiple_choice`, `word_order`, `listening_recall`.
+- Google + Apple Sign-In. Server-side grading, XP, streak, daily goal.
+- Vocabulary spaced-repetition reviews stay active.
+- Online-first. No offline sync.
+- Tabs: Home, Read (surahs), Learn (lessons and review), Profile.
 
-## Explicitly out of scope for MVP
+## Explicitly out of scope for now
 Hadith, tafsir, Seerah, Fiqh, Aqeedah, AI tutor, speech/Tajweed scoring, social
 features, leaderboards, teacher/classroom, family dashboards, offline downloads,
-multiple learning paths, levels/badges beyond XP+streak.
+Juz-based grouping, levels/badges beyond XP+streak.
 
 ## Success metric that matters
-Day-1 → Day-2 → Day-7 learner return rate. Everything else is secondary at pilot.
+Day-1 → Day-2 → Day-7 learner return rate. Everything else is secondary.
 
 ## Monetization
 Free for now. Donations/subscriptions are allowed later under QF terms (no selling or

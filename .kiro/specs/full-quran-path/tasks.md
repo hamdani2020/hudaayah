@@ -1,0 +1,60 @@
+# Tasks — Full Quran Path
+
+Nothing here is started. Review requirements and design first.
+
+## Kiro tasks — backend
+- [ ] F1 Production switch: cache keys include `QF_ENV`; verify token, chapters, verses,
+      audio on production for 1, 2, 78–114. If 403, move to granular scopes. (R1)
+- [ ] F2 Spike: confirm `verses/by_chapter` (words + translation), word counts, and
+      ruku/pause markers on production. Record findings in design.md. (R2, R6)
+- [ ] F3 `Surah` model + migration; cache-key tests. (R3, R8)
+- [ ] F4 Remove locking: `lesson_states` without `locked`, drop `is_lesson_unlocked` and
+      the `LessonLocked` check; update tests. (R5)
+- [ ] F5 `GET /surahs/`, `GET /surahs/{n}/lessons/`, `GET /learn/`; ownership and
+      published-only tests. (R2, R4)
+- [ ] F6 `GET /surahs/{n}/ayahs/` paged reader content + chapter audio; QF error
+      handling and cache tests. (R2)
+- [ ] F7 Exercise reference resolver (literal tokens and references); convert the
+      Al-Fatihah word-order seed and add a data migration. (R7, R9)
+- [ ] F8 `generate_lessons` command: chunking, rank computation, idempotency,
+      `--dry-run`, throttling; unit tests for chunk edge cases (long ayah, short tail,
+      Al-Baqarah from ayah 6). (R6)
+- [ ] F9 Exercise generators (listening recall, word order, vocabulary with distractor
+      filters) + grading tests. (R7)
+- [ ] F10 Admin "Publish surah" action with reviewer fields. (R8)
+- [ ] F11 Backend test run in Docker (`docker compose exec web python manage.py test`). (all)
+
+## Kiro tasks — mobile
+- [ ] M1 `SurahSummary` model, `surahsListProvider`, repository calls. (R2)
+- [ ] M2 `PathOrder` setting, `pathOrderProvider`, sort function with unit tests,
+      `SurahOrderControl`. (R3)
+- [ ] M3 Read tab: surah rows, sort control on heading line, remove `Juz` chip and
+      lock UI, last-read banner. (R2, R3, R5)
+- [ ] M4 Reader surah mode and `/reader/surah/:n`: paged loading, existing display and
+      audio settings. (R2)
+- [ ] M5 `LearnScreen` and `/learn` route: Review card, Continue card, surah sections,
+      lazy lesson loading, "coming soon" rows. (R4)
+- [ ] M6 Home: replace `_JourneyList` with Continue card and link; push `/review`. (R4)
+- [ ] M7 Remove locked state and `lesson_locked_notice.dart`; update tests. (R5)
+- [ ] M8 Widget tests for Read, Learn and the order control; `flutter analyze`; release
+      build check. (all)
+
+## Content and review
+- [ ] C1 Run `generate_lessons --dry-run` for all surahs; owner reviews the report
+      (counts, sizes, longest chunks).
+- [ ] C2 Generate drafts for the first batch (shortest surahs); reviewer checks
+      lessons and exercises per surah.
+- [ ] C3 Publish reviewed surahs in "shortest first" order with the admin action.
+
+## Steering
+- [x] S1 Update product, tech, structure and quran-content-rules steering for the move
+      out of the MVP.
+
+## Owner checks (on a phone)
+- [ ] O1 Read tab: 114 surahs, tap opens the reader, sort control and filters combine,
+      no lock messages, no `Juz` chip.
+- [ ] O2 Sort choice is kept after closing the app; both tabs follow it.
+- [ ] O3 Al-Baqarah reads in pages and plays audio; an unpublished surah is readable.
+- [ ] O4 Learn tab: Review card, Continue card, expandable surahs, any lesson opens.
+- [ ] O5 Testers' completed lessons still show as completed.
+- [ ] O6 Play-store release with a first batch of published surahs.

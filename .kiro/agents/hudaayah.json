@@ -101,7 +101,7 @@
         "match": [
           "python3 -m venv *",
           "pip install *",
-          "python manage*py *",
+          "python manage.py *",
           "pytest*",
           "flutter *",
           "dart *",
@@ -143,8 +143,8 @@
     ]
   },
   "kiroUpgrade": {
-    "revision": 2,
-    "fingerprint": "sha256:c078aa26fe759ba711b23b19d2bdc80ffa8620a15c26762e29cf08b1c38cbb57",
+    "revision": 3,
+    "fingerprint": "sha256:f63759153a1b10eb7817718dbaae151daf7c769a47f4c44668c0b69154e1584e",
     "source": "sha256:760892ef1726a1d6d1783b9798222d828699c12803bf4fb177610f8eac81d8d7"
   }
 }
