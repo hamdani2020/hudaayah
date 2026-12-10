@@ -1,71 +1,45 @@
 import '../data/progress_models.dart';
+import '../../quran_reader/data/surah_models.dart';
 
-/// Visual state of a Learning Journey row.
-enum JourneyTileState { completed, inProgress, upNext, locked }
+/// Visual state of a lesson row. Every published lesson is open.
+enum JourneyTileState { completed, inProgress, upNext }
 
-/// Everything a journey tile needs, derived from [LessonProgress].
+/// Everything a lesson row needs.
 class JourneyTileData {
   const JourneyTileData({
     required this.lessonId,
     required this.title,
     required this.subtitle,
     required this.state,
-    this.lockedMessage,
   });
 
   final int lessonId;
   final String title;
   final String subtitle;
   final JourneyTileState state;
-
-  /// Gentle explanation shown when a locked tile is tapped.
-  final String? lockedMessage;
 }
 
-const _months = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
-
-String _formatDate(DateTime d) {
-  final l = d.toLocal();
-  return '${l.day} ${_months[l.month - 1]} ${l.year}';
-}
-
-/// Gentle unlock wording. No failure or comparison framing.
-String lockedMessageFor(LessonProgress l) {
-  final prev = l.previousTitle;
-  return (prev == null || prev.isEmpty)
-      ? 'This lesson opens after you complete the one before it.'
-      : 'Opens after you complete $prev';
-}
-
-JourneyTileData journeyTileFor(LessonProgress l) {
+/// Row data for a lesson of a surah (`GET /surahs/{n}/lessons/`).
+JourneyTileData journeyTileForLesson(SurahLesson l) {
   final JourneyTileState state;
   final String detail;
   if (l.isCompleted) {
     state = JourneyTileState.completed;
-    detail = l.completedAt != null
-        ? 'Completed ${_formatDate(l.completedAt!)}'
-        : 'Completed';
+    detail = 'Completed';
   } else if (l.isInProgress) {
     state = JourneyTileState.inProgress;
     detail = l.exercisesTotal > 0
         ? '${l.exercisesAnswered} of ${l.exercisesTotal} exercises'
         : 'In progress';
-  } else if (l.isLocked) {
-    state = JourneyTileState.locked;
-    detail = lockedMessageFor(l);
   } else {
     state = JourneyTileState.upNext;
     detail = 'Word Meanings & Practice';
   }
   return JourneyTileData(
-    lessonId: l.lessonId,
-    title: l.displayName,
+    lessonId: l.id,
+    title: l.title,
     subtitle: '${l.ayahRange} • $detail',
     state: state,
-    lockedMessage: l.isLocked ? lockedMessageFor(l) : null,
   );
 }
 

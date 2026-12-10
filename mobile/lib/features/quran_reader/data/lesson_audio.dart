@@ -107,6 +107,30 @@ class LessonAudio {
     return null;
   }
 
+  /// Joins the audio of two consecutive surah pages into one block, so play-all
+  /// covers every loaded ayah. Pages are only joined when they use the same
+  /// reciter, mode and file; otherwise the earlier block is kept as it is.
+  static LessonAudio? merge(LessonAudio? a, LessonAudio? b) {
+    if (a == null) return b;
+    if (b == null) return a;
+    if (a.reciter.id != b.reciter.id ||
+        a.mode != b.mode ||
+        a.chapterUrl != b.chapterUrl) {
+      return a;
+    }
+    final known = {for (final v in a.verses) v.verseKey};
+    return LessonAudio(
+      reciter: a.reciter,
+      mode: a.mode,
+      chapterUrl: a.chapterUrl,
+      clipStartMs: a.clipStartMs < b.clipStartMs ? a.clipStartMs : b.clipStartMs,
+      clipEndMs: a.clipEndMs > b.clipEndMs ? a.clipEndMs : b.clipEndMs,
+      hasWordTimings: a.hasWordTimings || b.hasWordTimings,
+      fallbackFrom: a.fallbackFrom,
+      verses: [...a.verses, for (final v in b.verses) if (!known.contains(v.verseKey)) v],
+    );
+  }
+
   static LessonAudio? tryParse(Object? json) {
     if (json is! Map) return null;
     try {

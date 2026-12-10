@@ -10,7 +10,6 @@ import '../../../core/widgets/segmented_progress_bar.dart';
 import '../../quran_reader/data/lesson_models.dart';
 import '../../progress/data/progress_models.dart';
 import '../../progress/presentation/streak_celebration_screen.dart';
-import '../../progress/presentation/widgets/lesson_locked_notice.dart';
 import '../application/exercise_session_controller.dart';
 import '../data/exercise_models.dart';
 import 'listening_recall_widget.dart';
@@ -65,13 +64,11 @@ class ExerciseScreen extends ConsumerWidget {
       body: SafeArea(
         child: sessionAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, _) => isLessonLocked(err)
-              ? const LessonLockedNotice()
-              : Center(
-                  child: Text(err is ApiException
-                      ? err.message
-                      : 'Could not start practice.'),
-                ),
+          error: (err, _) => Center(
+            child: Text(err is ApiException
+                ? err.message
+                : 'Could not start practice.'),
+          ),
           data: (session) {
             // On completion, hand off to the celebration screen with the summary.
             if (session.isComplete) {

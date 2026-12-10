@@ -6,21 +6,21 @@ import '../../../core/widgets/filter_chip_bar.dart';
 import '../../../core/widgets/hudaayah_top_bar.dart';
 import '../../../core/widgets/info_card.dart';
 import '../../../core/widgets/search_field.dart';
-import '../../progress/application/journey_presenter.dart';
-import '../../progress/data/progress_models.dart';
 import '../../progress/data/progress_repository.dart';
-import '../data/lesson_models.dart';
-import '../data/lesson_repository.dart';
+import '../application/path_order.dart';
+import '../application/surah_filter.dart';
+import '../data/surah_models.dart';
+import '../data/surah_repository.dart';
 import 'widgets/resume_banner.dart';
 import 'widgets/surah_list_tile.dart';
+import 'widgets/surah_order_control.dart';
 
-/// The **Read** tab (route `/surah`, design-mapping §2 screen 03). Lists the
-/// published lessons fetched from `GET /lessons/` (fully backend-driven — no
-/// hardcoded surah metadata), joined with the learner's real `LessonProgress`,
-/// routing each tap to `/reader/<lessonId>`.
+/// The **Read** tab (route `/surah`). Lists all 114 surahs from
+/// `GET /surahs/`, readable whether or not they have published lessons. A tap
+/// opens the reader on that surah (`/reader/surah/<n>`), never a lesson list.
 ///
-/// Adding a surah on the backend makes it appear here with no app change.
-/// Presentational only — no Quran verse text.
+/// The sort control sits on the "Sacred Chapters" heading line, apart from the
+/// filter chips; sort and filters combine. Presentational: no Quran text.
 class SurahSelectionScreen extends ConsumerStatefulWidget {
   const SurahSelectionScreen({super.key});
 
@@ -30,17 +30,13 @@ class SurahSelectionScreen extends ConsumerStatefulWidget {
 }
 
 class _SurahSelectionScreenState extends ConsumerState<SurahSelectionScreen> {
-  static const _filters = ['All', 'Makki', 'Madani', 'Bookmarked', 'Juz'];
-
   int _selectedFilter = 0;
   String _query = '';
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final summaryAsync = ref.watch(progressSummaryProvider);
-    final lessonsAsync = ref.watch(lessonsListProvider);
-    final streak = summaryAsync.valueOrNull?.streak;
+    final surahsAsync = ref.watch(surahsListProvider);
+    final streak = ref.watch(progressSummaryProvider).valueOrNull?.streak;
 
     return Scaffold(
       body: SafeArea(
@@ -49,24 +45,17 @@ class _SurahSelectionScreenState extends ConsumerState<SurahSelectionScreen> {
           children: [
             HudaayahTopBar(tab: 'Read', streakDays: streak),
             Expanded(
-              child: lessonsAsync.when(
-                loading: () =>
-                    const Center(child: CircularProgressIndicator()),
+              child: surahsAsync.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
                 error: (_, _) => _CatalogError(
-                  onRetry: () => ref.invalidate(lessonsListProvider),
+                  onRetry: () => ref.invalidate(surahsListProvider),
                 ),
-                data: (catalog) => RefreshIndicator(
+                data: (surahs) => RefreshIndicator(
                   onRefresh: () async {
-                    ref.invalidate(lessonsListProvider);
-                    ref.invalidate(progressSummaryProvider);
-                    await ref.read(lessonsListProvider.future);
+                    ref.invalidate(surahsListProvider);
+                    await ref.read(surahsListProvider.future);
                   },
-                  child: _buildList(
-                    context,
-                    textTheme,
-                    catalog,
-                    summaryAsync.valueOrNull?.lessons ?? const [],
-                  ),
+                  child: _buildList(context, surahs),
                 ),
               ),
             ),
@@ -76,42 +65,20 @@ class _SurahSelectionScreenState extends ConsumerState<SurahSelectionScreen> {
     );
   }
 
-  /// Progress lookup keyed by lessonId.
-  Map<int, LessonProgress> _progressByLesson(List<LessonProgress> lessons) => {
-        for (final l in lessons) l.lessonId: l,
-      };
+  Widget _buildList(BuildContext context, List<SurahSummary> surahs) {
+    final textTheme = Theme.of(context).textTheme;
+    final order =
+        ref.watch(pathOrderProvider).valueOrNull ?? PathOrder.shortestFirst;
+    final lastRead = ref.watch(lastReadSurahProvider).valueOrNull;
 
-  Widget _buildList(
-    BuildContext context,
-    TextTheme textTheme,
-    List<LessonSummary> catalog,
-    List<LessonProgress> lessons,
-  ) {
-    final progress = _progressByLesson(lessons);
-
-    // Search + revelation-place filter on backend-provided metadata.
-    final query = _query.trim().toLowerCase();
-    final filter = _filters[_selectedFilter];
-    final visible = catalog.where((s) {
-      final matchesQuery = query.isEmpty ||
-          s.surahNameEn.toLowerCase().contains(query) ||
-          s.surahMeaning.toLowerCase().contains(query);
-      final matchesFilter = switch (filter) {
-        'Makki' => s.revelationPlace == 'Makki',
-        'Madani' => s.revelationPlace == 'Madani',
-        _ => true, // All / Bookmarked / Juz — no local data, so show all.
-      };
-      return matchesQuery && matchesFilter;
-    }).toList();
-
-    // Resume banner: the first in-progress (not completed) lesson, by catalog order.
-    LessonSummary? resumeEntry;
-    for (final s in catalog) {
-      final p = progress[s.id];
-      if (p != null && !p.isCompleted && p.state != 'not_started') {
-        resumeEntry = s;
-        break;
-      }
+    final visible = filterSurahs(
+      sortSurahs(surahs, order),
+      query: _query,
+      filter: surahFilters[_selectedFilter],
+    );
+    SurahSummary? resume;
+    for (final s in surahs) {
+      if (s.number == lastRead) resume = s;
     }
 
     return ListView(
@@ -122,25 +89,21 @@ class _SurahSelectionScreenState extends ConsumerState<SurahSelectionScreen> {
           onChanged: (v) => setState(() => _query = v),
         ),
         const SizedBox(height: 16),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 0),
-          child: FilterChipBar(
-            labels: _filters,
-            selectedIndex: _selectedFilter,
-            onSelected: (i) => setState(() => _selectedFilter = i),
-          ),
+        FilterChipBar(
+          labels: surahFilters,
+          selectedIndex: _selectedFilter,
+          onSelected: (i) => setState(() => _selectedFilter = i),
         ),
         const SizedBox(height: 16),
-        if (resumeEntry != null) ...[
+        if (resume != null) ...[
           ResumeBanner(
-            surahName: resumeEntry.displayName,
-            subtitle: '${resumeEntry.surahMeaning} • '
-                '${resumeEntry.surahAyahCount} Ayahs',
-            onTap: () => context.push('/reader/${resumeEntry!.id}'),
+            surahName: 'Surah ${resume.displayName}',
+            subtitle: '${resume.meaning} • ${resume.ayahCount} Ayahs',
+            onTap: () => context.push('/reader/surah/${resume!.number}'),
           ),
           const SizedBox(height: 16),
         ],
-        Text('Sacred Chapters', style: textTheme.headlineSmall),
+        const HeadingWithOrderControl(title: 'Sacred Chapters'),
         const SizedBox(height: 12),
         if (visible.isEmpty)
           Card(
@@ -151,27 +114,17 @@ class _SurahSelectionScreenState extends ConsumerState<SurahSelectionScreen> {
             ),
           ),
         for (final s in visible) ...[
-          Builder(builder: (_) {
-            final p = progress[s.id];
-            final completed = p?.isCompleted ?? false;
-            final locked = p != null ? journeyTileFor(p).lockedMessage : null;
-            return SurahListTile(
-              lockedMessage: locked,
-              number: s.surah,
-              name: s.surahNameEn.isNotEmpty ? s.surahNameEn : s.title,
-              meaning: s.surahMeaning,
-              ayahCount: s.surahAyahCount,
-              revelationPlace: s.revelationPlace,
-              arabicTitle: s.surahNameAr,
-              completed: completed,
-              progress: completed ? 1 : 0,
-              onTap: locked != null
-                  ? () => ScaffoldMessenger.of(context)
-                    ..hideCurrentSnackBar()
-                    ..showSnackBar(SnackBar(content: Text(locked)))
-                  : () => context.push('/reader/${s.id}'),
-            );
-          }),
+          SurahListTile(
+            number: s.number,
+            name: s.displayName,
+            meaning: s.meaning,
+            ayahCount: s.ayahCount,
+            revelationPlace: s.revelationPlace,
+            arabicTitle: s.nameAr,
+            publishedLessons: s.publishedLessons,
+            completedLessons: s.completedLessons,
+            onTap: () => context.push('/reader/surah/${s.number}'),
+          ),
           const SizedBox(height: 12),
         ],
         const SizedBox(height: 4),

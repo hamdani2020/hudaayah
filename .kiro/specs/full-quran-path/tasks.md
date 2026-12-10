@@ -29,24 +29,24 @@ Nothing here is started. Review requirements and design first.
       suite is pytest; `manage.py test` only finds 6 unittest cases). 164 pass. (all)
 
 ## Kiro tasks — mobile
-- [ ] M1 `SurahSummary` model, `surahsListProvider`, repository calls. (R2)
-- [ ] M2 `PathOrder` setting, `pathOrderProvider`, sort function with unit tests,
+- [x] M1 `SurahSummary` model, `surahsListProvider`, repository calls. (R2)
+- [x] M2 `PathOrder` setting, `pathOrderProvider`, sort function with unit tests,
       `SurahOrderControl`. (R3)
-- [ ] M3 Read tab: surah rows, sort control on heading line, remove `Juz` chip and
+- [x] M3 Read tab: surah rows, sort control on heading line, remove `Juz` chip and
       lock UI, last-read banner. (R2, R3, R5)
-- [ ] M4 Reader surah mode and `/reader/surah/:n`: paged loading, existing display and
+- [x] M4 Reader surah mode and `/reader/surah/:n`: paged loading, existing display and
       audio settings, visible Quran Foundation attribution. (R2)
-- [ ] M5 `LearnScreen` and `/learn` route: Review card, Continue card, surah sections,
+- [x] M5 `LearnScreen` and `/learn` route: Review card, Continue card, surah sections,
       lazy lesson loading, "coming soon" rows. (R4)
-- [ ] M6 Home: replace `_JourneyList` with Continue card and link; push `/review`. (R4)
-- [ ] M7 Remove locked state and `lesson_locked_notice.dart`; update tests. (R5)
-- [ ] M9 App update prompt: call `GET /app-config/?version=<app version>` at start and show
+- [x] M6 Home: replace `_JourneyList` with Continue card and link; push `/review`. (R4)
+- [x] M7 Remove locked state and `lesson_locked_notice.dart`; update tests. (R5)
+- [x] M9 App update prompt: call `GET /app-config/?version=<app version>` at start and show
       a gentle update prompt when `update_required` is true. (R10)
-- [ ] M10 Multiple choice shows `config.quran_word.arabic` (the word being asked about) as
+- [x] M10 Multiple choice shows `config.quran_word.arabic` (the word being asked about) as
       Quran text, separate from our prompt. Needed before generated lessons are published;
       older apps would show the question without the word. (R7)
-- [ ] M8 Widget tests for Read, Learn and the order control; `flutter analyze`; release
-      build check. (all)
+- [x] M8 Widget tests for Read, Learn and the order control; `flutter analyze`; release
+      build check. 106 tests pass, analyze clean, `flutter build apk --release` builds. (all)
 
 ## Content and review
 - [ ] C1 Run `generate_lessons --dry-run` for all surahs; owner reviews the report

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/app_update/app_update.dart';
 import '../features/progress/presentation/app_open_tracker.dart';
 import '../features/whats_new/presentation/whats_new_widgets.dart';
 import 'theme.dart';
@@ -64,7 +65,9 @@ class HomeShell extends StatelessWidget {
   Widget _buildScaffold() {
     return Scaffold(
       // Shows "What's new" once after an update; records today's app open.
-      body: AppOpenTracker(child: WhatsNewGate(child: navigationShell)),
+      body: AppOpenTracker(
+        child: WhatsNewGate(child: UpdateGate(child: navigationShell)),
+      ),
       bottomNavigationBar: DecoratedBox(
         decoration: const BoxDecoration(
           border: Border(

@@ -173,6 +173,18 @@ class AudioController extends Notifier<AudioState> {
     );
   }
 
+  /// Chapter clip loaded for play-all was cut before more ayahs were added.
+  bool _clipStale = false;
+
+  /// Swaps in a longer audio block while pages load (surah reader) without
+  /// stopping playback. Whatever is playing carries on; the next play-all after
+  /// it finishes covers the new ayahs too.
+  void updateAudio(LessonAudio? audio) {
+    if (identical(audio, _audio)) return;
+    _audio = audio;
+    if (_clipKey == '*') _clipStale = true;
+  }
+
   void _onPosition(Duration pos) {
     final timeline = _timeline;
     if (timeline == null) {
@@ -271,9 +283,15 @@ class AudioController extends Notifier<AudioState> {
       ];
       if (queue.isEmpty) return;
       final keys = [for (final a in queue) a.verseKey];
+      // More ayahs loaded since the queue was built: keep playing it, and
+      // rebuild only once it has finished.
+      final grew = _queueKeys.isNotEmpty &&
+          keys.length > _queueKeys.length &&
+          listEquals(keys.sublist(0, _queueKeys.length), _queueKeys);
+      final finished = _player.processingState == ProcessingState.completed;
       final needsLoad = _timeline != null ||
           state.mode != AudioMode.all ||
-          !listEquals(keys, _queueKeys);
+          (!listEquals(keys, _queueKeys) && !(grew && !finished));
       if (needsLoad) {
         _timeline = null;
         _clipKey = null;
@@ -308,8 +326,12 @@ class AudioController extends Notifier<AudioState> {
     required AudioTimeline timeline,
   }) async {
     final audio = _audio!;
-    final needsLoad = _clipKey != key || state.mode != mode;
+    final finished = _player.processingState == ProcessingState.completed;
+    final needsLoad = _clipKey != key ||
+        state.mode != mode ||
+        (_clipStale && key == '*' && finished);
     if (needsLoad) {
+      _clipStale = false;
       _clipKey = key;
       _clipOffsetMs = startMs;
       _timeline = timeline;

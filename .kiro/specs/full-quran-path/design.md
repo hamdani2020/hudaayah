@@ -170,3 +170,19 @@ shuffled with a seed derived from the exercise ID, so it is stable per exercise.
   exercises, sets `reviewed_at`, and warns when shorter surahs are still unpublished.
 - `GET /app-config/?version=` (public) reports `min_supported_version` and
   `update_required`; set `MIN_SUPPORTED_APP_VERSION` in the environment.
+
+## Mobile implementation notes (M1–M10)
+- New routes: `/reader/surah/:n` (surah reader), `/learn` (tab), `/review` (pushed, outside
+  the shell). The reader area is shared: `ReaderBody` serves both the lesson reader and
+  the surah reader.
+- Surah reader pages audio blocks are merged (`LessonAudio.merge`) and handed to the
+  player with `updateAudio`, so playback is not reset while pages load. Pressing play
+  after play-all has finished starts over from the first ayah, now including new pages.
+- The surah reader pins the Quran Foundation attribution under the audio strip, since the
+  end of a 286-ayah list is far away.
+- Until `generate_lessons` has run, `word_count` is null for every surah, so "Shortest
+  first" shows Al-Fatihah and then Mushaf order.
+- Removed: `lesson_locked_notice.dart`, the `locked` tile state, `LessonProgress.isLocked`
+  and `previousTitle`, the `Juz` chip.
+- Release build needs `pubspec.yaml` version raised above the minimum set in
+  `MIN_SUPPORTED_APP_VERSION` (currently 1.1.1+6).

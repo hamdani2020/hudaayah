@@ -5,15 +5,16 @@ import 'package:go_router/go_router.dart';
 import '../features/authentication/application/auth_controller.dart';
 import '../features/authentication/presentation/sign_in_screen.dart';
 import '../features/exercises/presentation/exercise_screen.dart';
+import '../features/learn/presentation/learn_screen.dart';
 import '../features/legal/presentation/legal_page_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
 import '../features/progress/presentation/home_screen.dart';
 import '../features/progress/presentation/lesson_completion_screen.dart';
 import '../features/progress/presentation/streak_celebration_screen.dart';
-import '../features/progress/presentation/widgets/lesson_locked_notice.dart';
 import '../features/quran_reader/data/lesson_repository.dart';
 import '../features/quran_reader/presentation/reader_screen.dart';
+import '../features/quran_reader/presentation/surah_reader_screen.dart';
 import '../features/quran_reader/presentation/surah_selection_screen.dart';
 import '../features/review/presentation/review_session_screen.dart';
 import '../features/whats_new/presentation/changelog_screen.dart';
@@ -43,18 +44,16 @@ class _PracticeLoader extends ConsumerWidget {
           const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (e, _) => Scaffold(
         appBar: AppBar(),
-        body: isLessonLocked(e)
-            ? const LessonLockedNotice()
-            : const Center(child: Text('Could not load practice.')),
+        body: const Center(child: Text('Could not load practice.')),
       ),
       data: (lesson) => ExerciseScreen(lesson: lesson),
     );
   }
 }
 
-/// App router. Four main destinations (Home, Learn, Review, Profile) live in a
+/// App router. Four main destinations (Home, Read, Learn, Profile) live in a
 /// persistent bottom-nav shell; onboarding/auth and full-screen flows (lesson
-/// practice) are top-level routes outside the shell.
+/// practice, review session, readers) are top-level routes outside the shell.
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = _AuthRefresh(ref);
   ref.onDispose(refresh.dispose);
@@ -120,7 +119,23 @@ final routerProvider = Provider<GoRouter>((ref) {
           return _PracticeLoader(lessonId: id);
         },
       ),
-      // Full-screen reader opened by selecting a surah / "Continue".
+      // Review session, pushed from the Learn tab or Home; back pops.
+      GoRoute(
+        path: '/review',
+        name: 'review',
+        builder: (context, state) => const ReviewSessionScreen(),
+      ),
+      // Full-screen reader for a whole surah (Read tab). Declared before the
+      // lesson reader; the paths differ in length, so they never clash.
+      GoRoute(
+        path: '/reader/surah/:n',
+        name: 'surahReader',
+        builder: (context, state) {
+          final n = int.tryParse(state.pathParameters['n'] ?? '1') ?? 1;
+          return SurahReaderScreen(surah: n.clamp(1, 114));
+        },
+      ),
+      // Full-screen reader for one lesson ("Continue", Learn tab).
       GoRoute(
         path: '/reader/:id',
         name: 'reader',
@@ -177,9 +192,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           StatefulShellBranch(routes: [
             GoRoute(
-              path: '/review',
-              name: 'review',
-              builder: (context, state) => const ReviewSessionScreen(),
+              path: '/learn',
+              name: 'learn',
+              builder: (context, state) => const LearnScreen(),
             ),
           ]),
           StatefulShellBranch(routes: [
