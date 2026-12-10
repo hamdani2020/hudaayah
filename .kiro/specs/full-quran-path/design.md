@@ -152,3 +152,21 @@ shuffled with a seed derived from the exercise ID, so it is stable per exercise.
   QF if there is doubt.
 - **Production scope.** `content` is a retained grant. If production calls return 403,
   switch to the granular `content.*.read` scopes.
+
+## Backend implementation notes (F1–F12)
+- `Lesson.order` is `surah * 1000 + ayah_start` (migration `lessons.0004`). Seeds use it.
+- Generated lessons store a neutral title ("Surah 3 · ayahs 1–20") and no surah names.
+  Serializers fill names and the display title from the QF chapters cache.
+- Generated exercises: opaque token and option IDs (`tXXXX`, `oXXXX`), so IDs do not
+  reveal the answer. Served `config` holds `tokens` or `options` plus `quran_word`
+  (multiple choice). Answer-revealing references are not sent to the client.
+- Chunking uses word count only; ruku is not used. Particles are filtered by a
+  gloss stoplist and by Arabic words of fewer than 3 letters (reviewer checks).
+- `generate_lessons` uses one QF call per surah (`get_chapter_structure`). A full run
+  took about 9 minutes on production (QF answers in 4 to 5 seconds per surah).
+- Dry run on production (all 114 surahs): 1,936 draft lessons planned, 29 outside
+  15 to 60 words (long single ayahs, short runs). Longest: 2:282 (128 words).
+- Admin "Publish surah" needs `Surah.reviewed_by`, publishes draft/in-review lessons and
+  exercises, sets `reviewed_at`, and warns when shorter surahs are still unpublished.
+- `GET /app-config/?version=` (public) reports `min_supported_version` and
+  `update_required`; set `MIN_SUPPORTED_APP_VERSION` in the environment.

@@ -7,6 +7,7 @@ from apps.accounts.authentication import BearerTokenAuthentication
 from apps.common.errors import AppError
 
 from .catalog import ORDER_SHORTEST, ORDERS, lesson_counts, surah_order, surah_rows, valid_surah
+from .display import chapter_meta_or_empty, display_title
 from .models import Lesson
 from .services import (
     READER_MAX_PAGE_SIZE,
@@ -62,12 +63,13 @@ class SurahLessonsView(_Authed):
             raise SurahNotFound()
         states = {s["lesson_id"]: s for s in lesson_states(request.user, surah=number)}
         lessons = Lesson.objects.filter(id__in=states).order_by("order", "id")
+        meta = chapter_meta_or_empty()
         out = []
         for lesson in lessons:
             st = states[lesson.id]
             out.append({
                 "id": lesson.id,
-                "title": lesson.title,
+                "title": display_title(lesson, meta),
                 "surah": lesson.surah,
                 "ayah_start": lesson.ayah_start,
                 "ayah_end": lesson.ayah_end,

@@ -14,18 +14,19 @@ Nothing here is started. Review requirements and design first.
       published-only tests. (R2, R4)
 - [x] F6 `GET /surahs/{n}/ayahs/` paged reader content + chapter audio; QF error
       handling and cache tests. (R2)
-- [ ] F7 Exercise reference resolver (literal tokens and references); convert the
+- [x] F7 Exercise reference resolver (literal tokens and references); convert the
       Al-Fatihah word-order seed and add a data migration that drops the Arabic tokens
       without a backup. (R7, R9)
-- [ ] F8 `generate_lessons` command: chunking, rank computation, idempotency,
+- [x] F8 `generate_lessons` command: chunking, rank computation, idempotency,
       `--dry-run`, throttling; unit tests for chunk edge cases (long ayah, short tail,
       Al-Baqarah from ayah 6). (R6)
-- [ ] F9 Exercise generators (listening recall, word order, vocabulary with distractor
+- [x] F9 Exercise generators (listening recall, word order, vocabulary with distractor
       filters) + grading tests. (R7)
-- [ ] F10 Admin "Publish surah" action with reviewer fields. (R8)
-- [ ] F12 Minimum app version check: backend returns a minimum supported version and the
+- [x] F10 Admin "Publish surah" action with reviewer fields. (R8)
+- [x] F12 Minimum app version check: backend returns a minimum supported version and the
       app shows an update prompt. Do before many surahs are published. (R10)
-- [ ] F11 Backend test run in Docker (`docker compose exec web python manage.py test`). (all)
+- [x] F11 Backend test run in Docker: `docker compose exec web python -m pytest -q` (the
+      suite is pytest; `manage.py test` only finds 6 unittest cases). 164 pass. (all)
 
 ## Kiro tasks — mobile
 - [ ] M1 `SurahSummary` model, `surahsListProvider`, repository calls. (R2)
@@ -39,6 +40,11 @@ Nothing here is started. Review requirements and design first.
       lazy lesson loading, "coming soon" rows. (R4)
 - [ ] M6 Home: replace `_JourneyList` with Continue card and link; push `/review`. (R4)
 - [ ] M7 Remove locked state and `lesson_locked_notice.dart`; update tests. (R5)
+- [ ] M9 App update prompt: call `GET /app-config/?version=<app version>` at start and show
+      a gentle update prompt when `update_required` is true. (R10)
+- [ ] M10 Multiple choice shows `config.quran_word.arabic` (the word being asked about) as
+      Quran text, separate from our prompt. Needed before generated lessons are published;
+      older apps would show the question without the word. (R7)
 - [ ] M8 Widget tests for Read, Learn and the order control; `flutter analyze`; release
       build check. (all)
 
@@ -47,7 +53,7 @@ Nothing here is started. Review requirements and design first.
       (counts, sizes, longest chunks).
 - [ ] C2 Generate drafts for the first batch (shortest surahs); reviewer checks
       lessons and exercises per surah.
-- [ ] C3 Publish reviewed surahs in "shortest first" order with the admin action.
+- [ ] C3 Set `MIN_SUPPORTED_APP_VERSION` to the release with M9 and M10, then publish reviewed surahs in "shortest first" order with the admin action.
 
 ## Steering
 - [x] S1 Update product, tech, structure and quran-content-rules steering for the move

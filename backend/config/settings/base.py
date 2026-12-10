@@ -27,6 +27,10 @@ CONTACT_EMAIL = env("CONTACT_EMAIL", default="hamdanialhassangandi2020@gmail.com
 # Leave PLAY_STORE_URL empty until the app is public on Google Play; the page then
 # shows "Coming soon to Google Play" instead of a link.
 PLAY_STORE_URL = env("PLAY_STORE_URL", default="")
+# Oldest app version still supported, e.g. "1.2.0". Empty means no minimum. Older apps
+# are asked to update (GET /app-config/). Raise it before publishing content that older
+# apps cannot show well.
+MIN_SUPPORTED_APP_VERSION = env("MIN_SUPPORTED_APP_VERSION", default="")
 LEGAL_BASE_URL = env("LEGAL_BASE_URL", default="https://privacy.hudaayah.xyz")
 
 # Tester sign-up on the landing page. The browser posts straight to this Google Form;

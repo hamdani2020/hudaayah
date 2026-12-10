@@ -359,6 +359,7 @@ def continue_lesson(user, order: str) -> dict | None:
     published lesson is completed (or none are published).
     """
     from .catalog import surah_order
+    from .display import chapter_meta_or_empty, display_title
 
     states = {s["lesson_id"]: s for s in lesson_states(user)}
     if not states:
@@ -376,7 +377,7 @@ def continue_lesson(user, order: str) -> dict | None:
                     "surah": lesson.surah,
                     "ayah_start": lesson.ayah_start,
                     "ayah_end": lesson.ayah_end,
-                    "title": lesson.title,
+                    "title": display_title(lesson, chapter_meta_or_empty()),
                     "state": state,
                 }
     return None

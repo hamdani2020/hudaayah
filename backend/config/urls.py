@@ -3,7 +3,7 @@ from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 
-from apps.common.views import LandingPageView, LegalPageView
+from apps.common.views import AppConfigView, LandingPageView, LegalPageView
 from apps.progress.admin_views import retention_view
 
 api = settings.API_PREFIX
@@ -22,6 +22,7 @@ urlpatterns = [
         LegalPageView.as_view(template_name="legal/delete_account.html"),
         name="legal-delete-account",
     ),
+    path(f"{api}app-config/", AppConfigView.as_view(), name="app-config"),
     path(f"{api}health/", include("apps.common.urls")),
     path(f"{api}", include("apps.accounts.urls")),
     path(f"{api}", include("apps.lessons.urls")),

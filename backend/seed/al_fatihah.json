@@ -20,7 +20,7 @@
   ],
   "lesson": {
     "title": "Surah Al-Fatihah",
-    "order": 1,
+    "order": 1001,
     "objectives": [
       "Listen to and read all 7 ayahs of Al-Fatihah",
       "Understand the meaning word-by-word",
@@ -62,15 +62,10 @@
       "position": 2,
       "config": {
         "prompt": "Arrange the words of ayah 1:1 in the correct order.",
-        "tokens": [
-          {"id": "t1", "text": "بِسْمِ"},
-          {"id": "t2", "text": "ٱللَّهِ"},
-          {"id": "t3", "text": "ٱلرَّحْمَٰنِ"},
-          {"id": "t4", "text": "ٱلرَّحِيمِ"}
-        ]
+        "token_ids": ["k7a2", "m3x9", "q8d4", "z5c1"]
       },
-      "content_references": {"verse_key": "1:1"},
-      "answer_key": {"correct_order": ["t1", "t2", "t3", "t4"]}
+      "content_references": {"verse_key": "1:1", "word_positions": [1, 2, 3, 4]},
+      "answer_key": {"correct_order": ["k7a2", "m3x9", "q8d4", "z5c1"]}
     },
     {
       "type": "listening_recall",

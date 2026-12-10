@@ -58,6 +58,14 @@ def _text(value) -> str:
     return value.strip() if isinstance(value, str) else ""
 
 
+def _arabic_letter_count(text: str) -> int:
+    """Count base Arabic letters (diacritics and marks excluded)."""
+    return sum(
+        1 for ch in text
+        if "\u0621" <= ch <= "\u063a" or "\u0641" <= ch <= "\u064a" or ch == "\u0671"
+    )
+
+
 def _verse_number(verse_key: str) -> int:
     try:
         return int(str(verse_key).split(":")[1])
@@ -268,6 +276,50 @@ class QuranFoundationClient:
                 "word_fields": "text_qpc_hafs,text_uthmani,transliteration",
             },
         )
+
+    def get_chapter_structure(self, chapter_id: int) -> list[dict]:
+        """Compact per-ayah structure of a chapter, for curriculum generation.
+
+        `[{verse_key, verse_number, ruku, words: [{position, gloss, letters}]}]`, only
+        real words (the ayah-number marker is dropped). `gloss` is QF's word
+        translation; `letters` is the number of Arabic letters. No Arabic text is kept.
+        One QF call per chapter. Cached 1 week.
+        """
+        key = _env_key(f"qf:structure:v1:{chapter_id}")
+        hit = cache.get(key)
+        if hit is not None:
+            return hit
+        raw = self._content_get(
+            f"verses/by_chapter/{chapter_id}",
+            {
+                "words": "true",
+                "per_page": 300,
+                "fields": "verse_key",
+                "word_fields": "text_uthmani",
+            },
+        )
+        verses = []
+        for v in raw.get("verses") or []:
+            words = []
+            for w in v.get("words") or []:
+                if w.get("char_type_name") != "word":
+                    continue
+                gloss = (w.get("translation") or {}).get("text") or ""
+                words.append({
+                    "position": w.get("position"),
+                    "gloss": gloss.strip(),
+                    "letters": _arabic_letter_count(w.get("text_uthmani") or w.get("text") or ""),
+                })
+            verses.append({
+                "verse_key": v.get("verse_key"),
+                "verse_number": v.get("verse_number") or _verse_number(v.get("verse_key", "")),
+                "ruku": v.get("ruku_number"),
+                "words": words,
+            })
+        if (raw.get("pagination") or {}).get("total_pages", 1) > 1:
+            raise QFContentError("Unexpected paging for chapter structure.", code="qf_bad_response")
+        cache.set(key, verses, timeout=self.cache_ttl)
+        return verses
 
     def get_translation(self, verse_key: str, translation_id: int) -> dict:
         return self._cached_get(
