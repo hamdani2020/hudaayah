@@ -3,9 +3,9 @@
 Nothing here is started. Review requirements and design first.
 
 ## Kiro tasks — backend
-- [ ] F1 Production switch: cache keys include `QF_ENV`; verify token, chapters, verses,
+- [x] F1 Production switch: cache keys include `QF_ENV`; verify token, chapters, verses,
       audio on production for 1, 2, 78–114. If 403, move to granular scopes. (R1)
-- [ ] F2 Spike: confirm `verses/by_chapter` (words + translation), word counts, and
+- [x] F2 Spike: confirm `verses/by_chapter` (words + translation), word counts, and
       ruku/pause markers on production. Record findings in design.md. (R2, R6)
 - [ ] F3 `Surah` model + migration; cache-key tests. (R3, R8)
 - [ ] F4 Remove locking: `lesson_states` without `locked`, drop `is_lesson_unlocked` and
@@ -15,13 +15,16 @@ Nothing here is started. Review requirements and design first.
 - [ ] F6 `GET /surahs/{n}/ayahs/` paged reader content + chapter audio; QF error
       handling and cache tests. (R2)
 - [ ] F7 Exercise reference resolver (literal tokens and references); convert the
-      Al-Fatihah word-order seed and add a data migration. (R7, R9)
+      Al-Fatihah word-order seed and add a data migration that drops the Arabic tokens
+      without a backup. (R7, R9)
 - [ ] F8 `generate_lessons` command: chunking, rank computation, idempotency,
       `--dry-run`, throttling; unit tests for chunk edge cases (long ayah, short tail,
       Al-Baqarah from ayah 6). (R6)
 - [ ] F9 Exercise generators (listening recall, word order, vocabulary with distractor
       filters) + grading tests. (R7)
 - [ ] F10 Admin "Publish surah" action with reviewer fields. (R8)
+- [ ] F12 Minimum app version check: backend returns a minimum supported version and the
+      app shows an update prompt. Do before many surahs are published. (R10)
 - [ ] F11 Backend test run in Docker (`docker compose exec web python manage.py test`). (all)
 
 ## Kiro tasks — mobile
@@ -31,7 +34,7 @@ Nothing here is started. Review requirements and design first.
 - [ ] M3 Read tab: surah rows, sort control on heading line, remove `Juz` chip and
       lock UI, last-read banner. (R2, R3, R5)
 - [ ] M4 Reader surah mode and `/reader/surah/:n`: paged loading, existing display and
-      audio settings. (R2)
+      audio settings, visible Quran Foundation attribution. (R2)
 - [ ] M5 `LearnScreen` and `/learn` route: Review card, Continue card, surah sections,
       lazy lesson loading, "coming soon" rows. (R4)
 - [ ] M6 Home: replace `_JourneyList` with Continue card and link; push `/review`. (R4)
@@ -49,6 +52,10 @@ Nothing here is started. Review requirements and design first.
 ## Steering
 - [x] S1 Update product, tech, structure and quran-content-rules steering for the move
       out of the MVP.
+
+## Launch
+- [ ] L1 Confirm Privacy Policy and Terms of Use are published (see
+      `play-console-readiness`) before the public release.
 
 ## Owner checks (on a phone)
 - [ ] O1 Read tab: 114 surahs, tap opens the reader, sort control and filters combine,

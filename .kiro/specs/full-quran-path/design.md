@@ -37,17 +37,31 @@
   lesson.
 - `is_lesson_unlocked()` and the `LessonLocked` check in `LessonDetailView` are removed.
 - Reader audio for a whole surah reuses `get_chapter_audio`.
-- **To verify against production before building:** `verses/by_chapter` accepts
-  words and translation together, and gives a usable word count; ruku or pause markers
-  are consistent enough to use as lesson break hints.
+- **Verified on production (F1, F2):**
+  - Token, chapters, verses, word-by-word, translation 85 and audio (reciter 7) work for
+    surahs 1, 2, 78, 90, 100, 112, 114 and the sampled ayahs. No 403, so the retained
+    `content` scope is enough.
+  - `verses/by_chapter/{n}` accepts `words=true` and `translations=85` together. One call
+    returns each ayah with its words and translation. `per_page` up to 300 works, so
+    Al-Baqarah (286 ayahs) is one call; the reader still pages about 15 ayahs.
+  - Word counts: words have `char_type_name` `word` or `end` (the ayah-number marker).
+    Count only `word`. Al-Baqarah has 6116 words (6402 tokens including `end`).
+  - Every ayah has `ruku_number`, a Quran-wide ruku index (Al-Baqarah spans 2 to 41).
+    It marks ayah boundaries only. The API exposes no pause or waqf marker inside an
+    ayah. Ruku is usable as a lesson break hint; phrase-level word order is **not**
+    supported by the data.
+  - Decision: word order uses whole ayahs of 4 to 8 words only (R7 phrase option unused).
+  - A full generation run is about 114 chapter calls plus pages for long surahs, well
+    inside normal throttling.
 
 ### Lesson generator (`manage.py generate_lessons [--surah N] [--dry-run]`)
 1. Fetch each surah's verses with words from QF (throttled, retried, ≤ 1-week cache).
 2. Write `Surah.word_count` and compute `shortest_rank` (word count, then number;
    Al-Fatihah pinned first).
 3. Chunk ayahs by word budget (target 40, min 15, max 60). Skip existing ranges.
-4. Create draft `Lesson` rows with title "Surah Name · ayahs a–b" built from chapter
-   metadata at run time, plus the standard `ContentSource` links (translation 85,
+4. Create draft `Lesson` rows. The display title "Surah Name · ayahs a–b" is built when
+   serving from the QF chapters cache, not stored (the stored title is a neutral
+   "Surah N · ayahs a–b"). Also add the standard `ContentSource` links (translation 85,
    recitation 7).
 5. Create draft exercises (R7). Identify each lesson by `(surah, ayah_start, ayah_end)`
    so reruns are idempotent. Never modify published lessons.
@@ -64,10 +78,11 @@ At serve time the server resolves each reference to text from QF (cached) and re
 the same client shape as today. `answer_key` is never serialised. Option order is
 shuffled with a seed derived from the exercise ID, so it is stable per exercise.
 - Distractor filter: same lesson or surah, different gloss, not a particle, not already
-  chosen.
+  chosen. Near-synonym checks are done by the reviewer.
 - Existing seeded exercises keep working: the resolver accepts both literal `tokens`
   (legacy) and references. The Al-Fatihah word-order tokens are migrated to references
-  (R9) through a data migration with a backup of the old config.
+  (R9) through a data migration. The references are rebuilt from the verse key and word
+  positions; the old Arabic tokens are dropped and not backed up (git history only).
 
 ### Review and publishing
 - `PublishableModel` already provides draft → in_review → published.

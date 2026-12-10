@@ -71,23 +71,32 @@ and published step by step.
 - **Stored data holds references only**: verse keys, word positions, option IDs. Quran
   Arabic and translation text are never stored. The server resolves the text from QF
   when it serves an exercise.
-- Word order is built from ayahs (or natural phrases of an ayah) of 4 to 8 words, and
-  only asks the learner to rebuild the original sequence.
-- Vocabulary distractors come from the same lesson or surah, are never near-synonyms of
-  the answer, and are never particles. Options keep a stable order per exercise.
+- Word order is built from whole ayahs of 4 to 8 words (QF exposes no pause markers
+  inside an ayah, so phrases are not used). It only asks the learner to rebuild the
+  original sequence.
+- Vocabulary distractors come from the same lesson or surah, have a different gloss
+  from the answer, are never particles, and are not already chosen. Options keep a
+  stable order per exercise. Near-synonyms are caught by the reviewer (R8), not by the
+  generator.
 - Grading stays server-side. Feedback stays gentle.
 
 ## R8 Review and publishing
 - Generated lessons stay `draft`/`in_review` until a qualified reviewer approves them.
 - Publishing is per surah, in the "shortest first" order, using an admin action that
   records who reviewed it and when.
+- Quran text, translation, word-by-word data and audio come from QF and are not
+  re-verified by the reviewer. The reviewer checks what Hudaayah produces from them:
+  lesson boundaries, word-order answers, vocabulary glosses and
+  distractors (including near-synonyms), our own prompts and hints, and that Arabic,
+  translation and our text stay visibly separate.
 - Published lessons are never changed in place by the generator.
 - Surahs that are not published stay readable (R2) and show no lesson progress.
 
 ## R9 Existing content cleanup
 - The seeded word-order exercise for Al-Fatihah stores Arabic words in its `tokens`.
   It is converted to references and resolved from QF at runtime (R7), so seeds hold no
-  Quran text.
+  Quran text. No copy of the old Arabic tokens is kept in the repo or database; git
+  history is the only record.
 
 ## R10 Compatibility and scale
 - `GET /lessons/` and `GET /progress/summary` keep working for installed app versions.

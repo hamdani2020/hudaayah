@@ -2,6 +2,7 @@
 from pathlib import Path
 
 import environ
+from django.core.exceptions import ImproperlyConfigured
 
 # backend/ root (config/settings/base.py -> parents[2] == backend/)
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -148,8 +149,10 @@ _QF_HOSTS = {
         "api": "https://apis.quran.foundation",
     },
 }
-QF_AUTH_BASE = _QF_HOSTS.get(QF_ENV, _QF_HOSTS["prelive"])["auth"]
-QF_API_BASE = _QF_HOSTS.get(QF_ENV, _QF_HOSTS["prelive"])["api"]
+if QF_ENV not in _QF_HOSTS:
+    raise ImproperlyConfigured(f"QF_ENV must be one of {sorted(_QF_HOSTS)}, got {QF_ENV!r}")
+QF_AUTH_BASE = _QF_HOSTS[QF_ENV]["auth"]
+QF_API_BASE = _QF_HOSTS[QF_ENV]["api"]
 
 # QF audio files are returned as paths relative to this CDN host.
 QF_AUDIO_CDN_BASE = env("QF_AUDIO_CDN_BASE", default="https://verses.quran.foundation")

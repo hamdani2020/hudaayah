@@ -25,6 +25,11 @@ from apps.common.errors import AppError, UpstreamError
 logger = logging.getLogger(__name__)
 
 _TOKEN_CACHE_KEY = "qf:access_token"
+
+
+def _env_key(key: str) -> str:
+    """Prefix a cache key with QF_ENV so pre-live and production never share entries."""
+    return f"{settings.QF_ENV}:{key}"
 _TOKEN_SKEW_SECONDS = 60  # refresh a minute before expiry
 _HTTP_TIMEOUT = (5, 15)  # (connect, read) seconds
 
@@ -166,12 +171,12 @@ class QuranFoundationClient:
         if not token:
             raise UpstreamError()
 
-        cache.set(_TOKEN_CACHE_KEY, token, timeout=max(expires_in - _TOKEN_SKEW_SECONDS, 30))
+        cache.set(_env_key(_TOKEN_CACHE_KEY), token, timeout=max(expires_in - _TOKEN_SKEW_SECONDS, 30))
         return token
 
     def _get_token(self, *, force_refresh: bool = False) -> str:
         if not force_refresh:
-            cached = cache.get(_TOKEN_CACHE_KEY)
+            cached = cache.get(_env_key(_TOKEN_CACHE_KEY))
             if cached:
                 return cached
         return self._request_token()
@@ -194,7 +199,7 @@ class QuranFoundationClient:
             resp = _do(token)
             if resp.status_code == 401:
                 # Clear cached token, re-request once, retry once.
-                cache.delete(_TOKEN_CACHE_KEY)
+                cache.delete(_env_key(_TOKEN_CACHE_KEY))
                 resp = _do(self._get_token(force_refresh=True))
         except requests.RequestException:
             logger.warning("QF content request failed (network): %s", path)
@@ -219,6 +224,7 @@ class QuranFoundationClient:
         raise UpstreamError()
 
     def _cached_get(self, cache_key: str, path: str, params: dict | None = None) -> dict:
+        cache_key = _env_key(cache_key)
         hit = cache.get(cache_key)
         if hit is not None:
             return hit
@@ -274,7 +280,7 @@ class QuranFoundationClient:
         Merges `resources/chapter_reciters` (chapter files) with `resources/recitations`
         (per-ayah files). Hidden reciters are removed. Cached 1 week.
         """
-        key = "qf:reciters:v1"
+        key = _env_key("qf:reciters:v1")
         hit = cache.get(key)
         if hit is not None:
             return hit
@@ -329,7 +335,7 @@ class QuranFoundationClient:
         (QF `duration` is rounded to whole seconds). `has_timings` means at least one
         usable verse has word timings; callers check `usable` for their own verse range.
         """
-        key = f"qf:chapter_audio:{_CHAPTER_AUDIO_CACHE_VERSION}:{reciter_id}:{chapter}:{int(bool(segments))}"
+        key = _env_key(f"qf:chapter_audio:{_CHAPTER_AUDIO_CACHE_VERSION}:{reciter_id}:{chapter}:{int(bool(segments))}")
         hit = cache.get(key)
         if hit is not None:
             return hit
