@@ -10,7 +10,7 @@ Nothing here is started. Review requirements and design first.
 - [x] F3 `Surah` model + migration; cache-key tests. (R3, R8)
 - [x] F4 Remove locking: `lesson_states` without `locked`, drop `is_lesson_unlocked` and
       the `LessonLocked` check; update tests. (R5)
-- [ ] F5 `GET /surahs/`, `GET /surahs/{n}/lessons/`, `GET /learn/`; ownership and
+- [x] F5 `GET /surahs/`, `GET /surahs/{n}/lessons/`, `GET /learn/`; ownership and
       published-only tests. (R2, R4)
 - [ ] F6 `GET /surahs/{n}/ayahs/` paged reader content + chapter audio; QF error
       handling and cache tests. (R2)

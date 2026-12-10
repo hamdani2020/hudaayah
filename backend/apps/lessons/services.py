@@ -338,3 +338,33 @@ def _attribution(lesson: Lesson, reciter: dict | None = None) -> str:
     elif lesson.recitation_source and lesson.recitation_source.attribution:
         parts.append(f"Recitation: {lesson.recitation_source.attribution}")
     return " · ".join(parts)
+
+
+def continue_lesson(user, order: str) -> dict | None:
+    """The next unfinished published lesson in the learner's chosen surah order.
+
+    Returns `{lesson_id, surah, ayah_start, ayah_end, title, state}` or None when every
+    published lesson is completed (or none are published).
+    """
+    from .catalog import surah_order
+
+    states = {s["lesson_id"]: s for s in lesson_states(user)}
+    if not states:
+        return None
+    lessons = list(Lesson.objects.filter(id__in=states))
+    by_surah: dict[int, list[Lesson]] = {}
+    for lesson in sorted(lessons, key=lambda x: (x.order, x.id)):
+        by_surah.setdefault(lesson.surah, []).append(lesson)
+    for number in surah_order(order):
+        for lesson in by_surah.get(number, []):
+            state = states[lesson.id]["state"]
+            if state != "completed":
+                return {
+                    "lesson_id": lesson.id,
+                    "surah": lesson.surah,
+                    "ayah_start": lesson.ayah_start,
+                    "ayah_end": lesson.ayah_end,
+                    "title": lesson.title,
+                    "state": state,
+                }
+    return None
