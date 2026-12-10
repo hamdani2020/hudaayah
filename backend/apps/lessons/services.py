@@ -10,7 +10,7 @@ All QF text comes through the adapter; nothing is stored verse-text-side.
 from __future__ import annotations
 
 from apps.common.errors import AppError
-from apps.quran_content.client import DEFAULT_RECITER_ID, get_client
+from apps.quran_content.client import DEFAULT_RECITER_ID, DEFAULT_TRANSLATION_ID, get_client
 
 from .models import Lesson
 
@@ -180,22 +180,34 @@ def build_lesson_audio(lesson: Lesson, explicit_reciter_id: int | None = None) -
     Mode: `chapter` when the reciter's chapter file has a usable timing for every verse
     of THIS lesson's range; otherwise `per_ayah` if the reciter has per-ayah files.
     """
+    return build_range_audio(
+        lesson.surah, lesson.verse_keys, explicit_reciter_id,
+        default_reciter_id=_ref_int(lesson.recitation_source),
+    )
+
+
+def build_range_audio(
+    surah: int,
+    verse_keys: list[str],
+    explicit_reciter_id: int | None = None,
+    default_reciter_id: int | None = None,
+) -> dict | None:
+    """Audio block for any run of verses of one surah (same shape as a lesson's)."""
     client = get_client()
     try:
         reciters = {r["id"]: r for r in client.get_reciters()}
     except AppError:
         return None
-    verse_keys = lesson.verse_keys
     if not verse_keys:
         return None
 
     candidates: list[int] = []
-    for rid in (explicit_reciter_id, _ref_int(lesson.recitation_source), DEFAULT_RECITER_ID):
+    for rid in (explicit_reciter_id, default_reciter_id, DEFAULT_RECITER_ID):
         if rid is not None and rid in reciters and rid not in candidates:
             candidates.append(rid)
 
     for rid in candidates:
-        block = _audio_for_reciter(client, lesson, verse_keys, reciters[rid])
+        block = _audio_for_reciter(client, surah, verse_keys, reciters[rid])
         if block is None:
             continue
         block["fallback_from"] = (
@@ -207,12 +219,12 @@ def build_lesson_audio(lesson: Lesson, explicit_reciter_id: int | None = None) -
     return None
 
 
-def _audio_for_reciter(client, lesson: Lesson, verse_keys: list[str], reciter: dict) -> dict | None:
+def _audio_for_reciter(client, surah: int, verse_keys: list[str], reciter: dict) -> dict | None:
     head = {
         "reciter": {"id": reciter["id"], "name": reciter["name"], "style": reciter["style"]},
     }
     try:
-        chapter = client.get_chapter_audio(reciter["id"], lesson.surah)
+        chapter = client.get_chapter_audio(reciter["id"], surah)
     except AppError:
         chapter = None
 
@@ -368,3 +380,59 @@ def continue_lesson(user, order: str) -> dict | None:
                     "state": state,
                 }
     return None
+
+
+READER_PAGE_SIZE = 15
+READER_MAX_PAGE_SIZE = 50
+
+
+def build_surah_page(
+    surah: int, page: int, per_page: int = READER_PAGE_SIZE, reciter_id: int | None = None
+) -> dict | None:
+    """Reader content for one page of a surah, in the same ayah shape as a lesson.
+
+    Returns None when the page is past the end. Text comes live from QF (cached <= 1
+    week); nothing is stored. Layers stay separate: `arabic`, `words` and `translation`.
+    """
+    from .models import ContentSource
+
+    client = get_client()
+    raw = client.get_chapter_verses(surah, page, per_page, DEFAULT_TRANSLATION_ID)
+    verses = (raw or {}).get("verses") or []
+    if not verses:
+        return None
+    pagination = (raw or {}).get("pagination") or {}
+    total_pages = pagination.get("total_pages") or page
+
+    ayahs = []
+    for v in verses:
+        arabic = v.get("text_qpc_hafs") or v.get("text_uthmani")
+        ayahs.append({
+            "verse_key": v.get("verse_key"),
+            "arabic": arabic,
+            "text_has_ayah_number": has_ayah_number(arabic),
+            "words": _extract_words(v.get("words", [])),
+            "translation": _extract_translation({"translations": v.get("translations") or []}),
+        })
+
+    audio = build_range_audio(surah, [a["verse_key"] for a in ayahs], reciter_id)
+    source = ContentSource.objects.filter(
+        resource_type=ContentSource.ResourceType.TRANSLATION,
+        provider_ref=str(DEFAULT_TRANSLATION_ID),
+    ).first()
+    parts = ["Quran content provided by Quran Foundation"]
+    if source and source.attribution:
+        parts.append(f"Translation: {source.attribution}")
+    if audio and audio["reciter"].get("name"):
+        parts.append(f"Recitation: {audio['reciter']['name']}")
+
+    return {
+        "surah": surah,
+        "page": page,
+        "per_page": per_page,
+        "total_pages": total_pages,
+        "next_page": page + 1 if page < total_pages else None,
+        "ayahs": ayahs,
+        "audio": audio,
+        "attribution": " · ".join(parts),
+    }

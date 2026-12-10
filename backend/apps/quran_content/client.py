@@ -39,6 +39,7 @@ _HTTP_TIMEOUT = (5, 15)  # (connect, read) seconds
 HIDDEN_RECITER_IDS = frozenset({173})
 RECITER_STYLE_OVERRIDES = {12: "Muallim (teaching)"}
 DEFAULT_RECITER_ID = 7
+DEFAULT_TRANSLATION_ID = 85
 _CHAPTER_AUDIO_CACHE_VERSION = "v1"
 
 
@@ -246,6 +247,26 @@ class QuranFoundationClient:
             f"qf:verses:{chapter_id}:{page}",
             f"verses/by_chapter/{chapter_id}",
             {"page": page},
+        )
+
+    def get_chapter_verses(
+        self, chapter_id: int, page: int, per_page: int, translation_id: int = DEFAULT_TRANSLATION_ID
+    ) -> dict:
+        """One page of a chapter with words and one translation, in a single QF call.
+
+        Returns the raw QF `{verses, pagination}`. Cached 1 week per page.
+        """
+        return self._cached_get(
+            f"qf:chapter_verses:v1:{chapter_id}:{translation_id}:{per_page}:{page}",
+            f"verses/by_chapter/{chapter_id}",
+            {
+                "words": "true",
+                "translations": translation_id,
+                "page": page,
+                "per_page": per_page,
+                "fields": "text_qpc_hafs,text_uthmani",
+                "word_fields": "text_qpc_hafs,text_uthmani,transliteration",
+            },
         )
 
     def get_translation(self, verse_key: str, translation_id: int) -> dict:

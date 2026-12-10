@@ -12,7 +12,7 @@ Nothing here is started. Review requirements and design first.
       the `LessonLocked` check; update tests. (R5)
 - [x] F5 `GET /surahs/`, `GET /surahs/{n}/lessons/`, `GET /learn/`; ownership and
       published-only tests. (R2, R4)
-- [ ] F6 `GET /surahs/{n}/ayahs/` paged reader content + chapter audio; QF error
+- [x] F6 `GET /surahs/{n}/ayahs/` paged reader content + chapter audio; QF error
       handling and cache tests. (R2)
 - [ ] F7 Exercise reference resolver (literal tokens and references); convert the
       Al-Fatihah word-order seed and add a data migration that drops the Arabic tokens

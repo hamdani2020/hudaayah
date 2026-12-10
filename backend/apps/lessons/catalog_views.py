@@ -8,13 +8,32 @@ from apps.common.errors import AppError
 
 from .catalog import ORDER_SHORTEST, ORDERS, lesson_counts, surah_order, surah_rows, valid_surah
 from .models import Lesson
-from .services import continue_lesson, lesson_states
+from .services import (
+    READER_MAX_PAGE_SIZE,
+    READER_PAGE_SIZE,
+    build_surah_page,
+    continue_lesson,
+    lesson_states,
+    resolve_reciter_id,
+)
 
 
 class SurahNotFound(AppError):
     code = "surah_not_found"
     message = "Surah not found."
     http_status = 404
+
+
+class PageNotFound(AppError):
+    code = "page_not_found"
+    message = "That page does not exist."
+    http_status = 404
+
+
+class InvalidPage(AppError):
+    code = "invalid_page"
+    message = "page and per_page must be positive whole numbers."
+    http_status = 400
 
 
 class InvalidOrder(AppError):
@@ -84,3 +103,35 @@ class LearnView(_Authed):
             "continue": continue_lesson(request.user, order),
             "surahs": surahs,
         })
+
+
+def _positive_int(raw, default: int) -> int:
+    if raw is None:
+        return default
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        raise InvalidPage()
+    if value < 1:
+        raise InvalidPage()
+    return value
+
+
+class SurahAyahsView(_Authed):
+    """GET /surahs/{n}/ayahs/?page=&per_page=&reciter= — reader content in pages.
+
+    Works for every surah, published lessons or not. Quran text, translation and audio
+    come from QF through the adapter; nothing is stored.
+    """
+
+    def get(self, request, number: int):
+        if not valid_surah(number):
+            raise SurahNotFound()
+        page = _positive_int(request.query_params.get("page"), 1)
+        per_page = min(_positive_int(request.query_params.get("per_page"), READER_PAGE_SIZE),
+                       READER_MAX_PAGE_SIZE)
+        reciter = resolve_reciter_id(request.query_params.get("reciter"), request.user)
+        data = build_surah_page(number, page, per_page, reciter)
+        if data is None:
+            raise PageNotFound()
+        return Response(data)
