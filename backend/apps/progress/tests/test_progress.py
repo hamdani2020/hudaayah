@@ -150,7 +150,7 @@ def test_summary_lists_every_published_lesson_with_state():
     Lesson.objects.create(title="Draft", surah=3, ayah_start=1, ayah_end=2, order=3)
     lessons = progress_summary(user)["lessons"]
     assert [(l["lesson_id"], l["state"]) for l in lessons] == [
-        (first.id, "available"), (second.id, "locked")]
+        (first.id, "available"), (second.id, "available")]
     assert lessons[0]["exercises_total"] == 1
     assert lessons[0]["exercises_answered"] == 0
     assert lessons[0]["previous_title"] is None

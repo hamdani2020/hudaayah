@@ -6,6 +6,8 @@ is fetched at runtime through the QF adapter and cached ≤ 1 week.
 """
 from __future__ import annotations
 
+from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 from apps.common.lifecycle import PublishableModel
@@ -48,6 +50,33 @@ class ContentSource(models.Model):
 
     def __str__(self) -> str:
         return f"{self.provider}:{self.resource_type}:{self.provider_ref}"
+
+
+class Surah(models.Model):
+    """Our own numeric curriculum metadata for one surah (no names, no text).
+
+    Names, meaning, revelation place and ayah count come from QF chapters through the
+    adapter. `word_count` and `shortest_rank` are written by `generate_lessons`.
+    `reviewed_by` / `reviewed_at` record who approved the surah's lessons for publishing.
+    """
+
+    number = models.PositiveSmallIntegerField(
+        unique=True, validators=[MinValueValidator(1), MaxValueValidator(114)]
+    )
+    word_count = models.PositiveIntegerField(default=0)
+    # 1 = shortest. Null until the generator has computed ranks.
+    shortest_rank = models.PositiveSmallIntegerField(null=True, blank=True, unique=True)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="reviewed_surahs",
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["number"]
+
+    def __str__(self) -> str:
+        return f"Surah {self.number}"
 
 
 class Lesson(PublishableModel):

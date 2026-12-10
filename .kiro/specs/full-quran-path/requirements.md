@@ -99,7 +99,7 @@ and published step by step.
   history is the only record.
 
 ## R10 Compatibility and scale
-- `GET /lessons/` and `GET /progress/summary` keep working for installed app versions.
+- `GET /lessons/` and `GET /progress/` keep working for installed app versions.
   Because unreviewed lessons stay unpublished, these lists only grow as surahs are
   published.
 - New endpoints use pagination or per-surah loading. No endpoint returns every lesson

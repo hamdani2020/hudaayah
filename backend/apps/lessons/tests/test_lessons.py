@@ -158,3 +158,25 @@ def test_non_word_entries_are_dropped_and_positions_kept():
                   _word(4, "sajdah"), _word(5, "rub-el-hizb"), _word(6, "end", "١")],
     })
     assert [w["position"] for w in ayah["words"]] == [1, 3]
+
+
+def test_any_published_lesson_opens_without_completing_the_previous():
+    from rest_framework.test import APIClient
+    from unittest import mock
+
+    from apps.accounts.models import AuthSession, User
+    from apps.common.lifecycle import ContentStatus
+    from apps.lessons.models import Lesson
+
+    user = User.objects.create(provider="google", provider_sub="open", display_name="O")
+    _, access, _ = AuthSession.issue(user)
+    client = APIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
+    Lesson.objects.create(title="One", surah=1, ayah_start=1, ayah_end=3, order=1,
+                          status=ContentStatus.PUBLISHED)
+    second = Lesson.objects.create(title="Two", surah=1, ayah_start=4, ayah_end=7, order=2,
+                                   status=ContentStatus.PUBLISHED)
+    with mock.patch("apps.lessons.views.build_lesson_content", return_value={"ayahs": []}), \
+         mock.patch("apps.lessons.views.build_lesson_audio", return_value=None):
+        assert client.get(f"/api/v1/lessons/{second.id}/").status_code == 200
+    assert client.post(f"/api/v1/lessons/{second.id}/attempts/").status_code == 201

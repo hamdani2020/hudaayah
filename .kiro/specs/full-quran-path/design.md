@@ -32,7 +32,7 @@
 | `GET /surahs/{n}/ayahs/?page=` | Reader content for a surah in pages (about 15 ayahs): Arabic, word-by-word, translation, audio refs, attribution. Same ayah shape as lesson content, so reader widgets are reused. Uses QF `verses/by_chapter` with words and the translation in one call per page. |
 | `GET /surahs/{n}/lessons/` | Published lessons of one surah with per-lesson state. |
 | `GET /learn/` | Review count, the continue lesson for the requested order, and per-surah progress. Takes `order=shortest|mushaf`. |
-- `GET /lessons/` and `GET /progress/summary` stay for older apps. `lesson_states()` no
+- `GET /lessons/` and `GET /progress/` stay for older apps. `lesson_states()` no
   longer produces `locked`; it is also split so per-surah queries do not scan every
   lesson.
 - `is_lesson_unlocked()` and the `LessonLocked` check in `LessonDetailView` are removed.
@@ -145,7 +145,7 @@ shuffled with a seed derived from the exercise ID, so it is stable per exercise.
   shortest-first order; the rest stays readable.
 - **Gloss quality** in generated vocabulary questions. Mitigation: filters, dry-run
   report, reviewer spot checks per surah.
-- **Older app versions** keep calling `/lessons/` and `/progress/summary`. These stay
+- **Older app versions** keep calling `/lessons/` and `/progress/`. These stay
   small while few lessons are published. If many lessons are published before most
   users update, add a minimum-version prompt.
 - **QF terms for word counts and ranks.** They are numbers, not text, but confirm with

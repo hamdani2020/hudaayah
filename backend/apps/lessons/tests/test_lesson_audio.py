@@ -102,7 +102,7 @@ def test_unusable_verse_in_lesson_range_falls_to_per_ayah():
 
 def test_reciter_param_beats_preference():
     chapters = {(6, 1): CH1, (7, 1): CH1}
-    lesson = _lesson()  # one lesson: a second one would be locked behind it
+    lesson = _lesson()  # one lesson
     resp = _get(chapters, lesson, "?reciter=6", preferences={"reciter_id": 7})
     assert resp.json()["audio"]["reciter"]["id"] == 6
     resp = _get(chapters, lesson, preferences={"reciter_id": 6})

@@ -15,15 +15,12 @@ from apps.quran_content.client import DEFAULT_RECITER_ID, get_client
 from .models import Lesson
 
 
-def lesson_states(user) -> list[dict]:
+def lesson_states(user, surah: int | None = None) -> list[dict]:
     """Per-lesson state for `user`, over published lessons ordered by (order, id).
 
     Each entry: {lesson_id, state, exercises_total, exercises_answered, completed_at}
-    with state in completed | in_progress | available | locked.
-
-    Unlock rule: the first lesson is always available; a lesson opens when the
-    previous one is completed; any lesson the user already has progress on (a
-    UserProgress row beyond not_started, or an attempt) stays unlocked.
+    with state in completed | in_progress | available. Nothing is locked: every
+    published lesson is open (full-quran-path R5). Pass `surah` to load one surah only.
     """
     # Imported here: progress/exercises models import lessons.models.
     from django.db.models import Count
@@ -37,7 +34,10 @@ def lesson_states(user) -> list[dict]:
         UserProgress,
     )
 
-    lessons = list(Lesson.objects.published().order_by("order", "id"))
+    qs = Lesson.objects.published()
+    if surah is not None:
+        qs = qs.filter(surah=surah)
+    lessons = list(qs.order_by("order", "id"))
     if not lessons:
         return []
     ids = [lesson.id for lesson in lessons]
@@ -71,7 +71,6 @@ def lesson_states(user) -> list[dict]:
             answered[lesson_id] = per_attempt.get(attempt_id, 0)
 
     out: list[dict] = []
-    previous_completed = True  # the first lesson has no predecessor
     for lesson in lessons:
         p = progress.get(lesson.id)
         p_state = p.state if p else ProgressState.NOT_STARTED
@@ -80,10 +79,8 @@ def lesson_states(user) -> list[dict]:
             state = "completed"
         elif p_state == ProgressState.IN_PROGRESS or lesson.id in attempted:
             state = "in_progress"
-        elif previous_completed:
-            state = "available"
         else:
-            state = "locked"
+            state = "available"
         out.append({
             "lesson_id": lesson.id,
             "state": state,
@@ -91,19 +88,7 @@ def lesson_states(user) -> list[dict]:
             "exercises_answered": min(answered.get(lesson.id, 0), total),
             "completed_at": p.completed_at if p and state == "completed" else None,
         })
-        previous_completed = state == "completed"
     return out
-
-
-def is_lesson_unlocked(user, lesson: Lesson) -> bool:
-    """True when `lesson` is open to `user` (anything but `locked`).
-
-    Unpublished lessons are not part of the path and report False.
-    """
-    for entry in lesson_states(user):
-        if entry["lesson_id"] == lesson.id:
-            return entry["state"] != "locked"
-    return False
 
 
 def published_surahs() -> list[int]:

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import ContentSource, Lesson
+from .models import ContentSource, Lesson, Surah
 
 
 @admin.action(description="Mark reviewed & publish")
@@ -37,3 +37,9 @@ class LessonAdmin(admin.ModelAdmin):
         "status", "approved_by", "approved_at",
         "created_at", "updated_at",
     )
+
+
+@admin.register(Surah)
+class SurahAdmin(admin.ModelAdmin):
+    list_display = ("number", "word_count", "shortest_rank", "reviewed_by", "reviewed_at")
+    ordering = ("number",)

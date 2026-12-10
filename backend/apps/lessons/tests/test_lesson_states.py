@@ -1,4 +1,4 @@
-"""Unlock order, grandfathering and cross-user isolation of lesson_states (R3, R4)."""
+"""lesson_states: no locking, per-surah filter, cross-user isolation (full-quran-path R5)."""
 import pytest
 from rest_framework.test import APIClient
 
@@ -6,7 +6,7 @@ from apps.accounts.models import AuthSession, User
 from apps.common.lifecycle import ContentStatus
 from apps.exercises.models import Exercise, ExerciseType
 from apps.lessons.models import Lesson
-from apps.lessons.services import is_lesson_unlocked, lesson_states
+from apps.lessons.services import lesson_states
 from apps.progress.models import ProgressState, UserProgress
 
 pytestmark = pytest.mark.django_db
@@ -40,54 +40,51 @@ def _mark(user, lesson, state):
     UserProgress.objects.create(user=user, lesson=lesson, state=state)
 
 
-def test_fresh_user_only_first_lesson_is_open():
+def test_fresh_user_has_every_lesson_available():
     _lessons()
-    user = _user("fresh")
-    assert _states(user) == ["available", "locked", "locked"]
+    assert _states(_user("fresh")) == ["available", "available", "available"]
 
 
-def test_completing_a_lesson_unlocks_only_the_next():
-    one, two, three = _lessons()
-    user = _user("order")
+def test_states_never_include_locked():
+    one, two, _ = _lessons()
+    user = _user("nolock")
     _mark(user, one, ProgressState.COMPLETED)
-    assert _states(user) == ["completed", "available", "locked"]
-    assert is_lesson_unlocked(user, two)
-    assert not is_lesson_unlocked(user, three)
-
-
-def test_started_lesson_stays_unlocked_even_if_previous_is_incomplete():
-    _, two, three = _lessons()
-    user = _user("grandfather")
     _mark(user, two, ProgressState.IN_PROGRESS)
-    assert _states(user) == ["available", "in_progress", "locked"]
-    assert is_lesson_unlocked(user, two)
-    assert not is_lesson_unlocked(user, three)
+    assert _states(user) == ["completed", "in_progress", "available"]
 
 
-def test_completed_lesson_stays_unlocked_when_previous_is_incomplete():
+def test_completed_lesson_with_incomplete_predecessor():
     _, two, _ = _lessons()
-    user = _user("grandfather2")
+    user = _user("jump")
     _mark(user, two, ProgressState.COMPLETED)
     assert _states(user) == ["available", "completed", "available"]
 
 
-def test_unlocking_is_isolated_between_users():
-    one, two, _ = _lessons()
+def test_states_are_isolated_between_users():
+    one, _, _ = _lessons()
     a, b = _user("iso-a"), _user("iso-b")
     _mark(a, one, ProgressState.COMPLETED)
-    assert _states(a) == ["completed", "available", "locked"]
-    assert _states(b) == ["available", "locked", "locked"]
-    assert is_lesson_unlocked(a, two)
-    assert not is_lesson_unlocked(b, two)
+    assert _states(a) == ["completed", "available", "available"]
+    assert _states(b) == ["available", "available", "available"]
 
 
-def test_other_users_completion_does_not_open_lesson_over_http():
+def test_states_can_be_limited_to_one_surah():
+    one, _, _ = _lessons()
+    other = Lesson.objects.create(
+        title="Other", surah=2, ayah_start=1, ayah_end=5, order=10,
+        status=ContentStatus.PUBLISHED,
+    )
+    user = _user("surah-filter")
+    assert [s["lesson_id"] for s in lesson_states(user, surah=2)] == [other.id]
+    assert len(lesson_states(user)) == 4
+
+
+def test_other_users_completion_does_not_change_my_lesson_over_http():
     one, two, _ = _lessons()
     a, b = _user("http-a"), _user("http-b")
     _mark(a, one, ProgressState.COMPLETED)
     _, access, _ = AuthSession.issue(b)
     client = APIClient()
     client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
-    resp = client.get(f"/api/v1/lessons/{two.id}/")
-    assert resp.status_code == 403
-    assert resp.json()["error"]["code"] == "lesson_locked"
+    summary = client.get("/api/v1/progress/").json()
+    assert [l["state"] for l in summary["lessons"]] == ["available"] * 3
