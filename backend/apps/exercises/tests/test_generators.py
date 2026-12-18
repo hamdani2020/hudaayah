@@ -1,7 +1,9 @@
 """Exercise generators: references only, fair distractors, determinism (R7)."""
 import json
 
-from apps.exercises.generators import generate_for_lesson, is_particle
+import pytest
+
+from apps.exercises.generators import generate_for_lesson, gloss_core, is_particle
 
 
 def _verse(surah, n, glosses, letters=4):
@@ -76,6 +78,31 @@ def test_vocabulary_distractors_are_fair():
         assert item["answer_key"]["correct_option_id"] == item["config"]["option_ids"][0]
 
 
+@pytest.mark.parametrize("gloss", [
+    "Indeed, We", "Did not", "And not", "Except", "against them", "(of) this", "and what",
+    "those who", "And", "(of)",
+])
+def test_function_phrases_are_particles(gloss):
+    assert is_particle({"gloss": gloss, "letters": 5})
+
+
+@pytest.mark.parametrize("gloss", [
+    "to your Lord", "So pray", "the one cut off", "We have given you", "mankind",
+    "(the) religion", "and the Victory",
+])
+def test_content_phrases_are_not_particles(gloss):
+    assert not is_particle({"gloss": gloss, "letters": 5})
+
+
+def test_gloss_core_ignores_prefixes_and_brackets():
+    assert gloss_core("and the Victory") == gloss_core("(the) Victory") == "victory"
+    assert gloss_core("(of) mankind") == gloss_core("mankind")
+    assert gloss_core("to your Lord") == gloss_core("your Lord") == gloss_core("Lord")
+    assert gloss_core("(is) Allah") == gloss_core("Allah")
+    assert gloss_core("Their familiarity") == gloss_core("For (the) familiarity")
+    assert gloss_core("We have given you") != gloss_core("your enemy")
+
+
 def test_particles_are_excluded():
     assert is_particle({"gloss": "And", "letters": 3})
     assert is_particle({"gloss": "", "letters": 5})
@@ -104,3 +131,37 @@ def test_listening_recall_picks_shortest_ayah_in_lesson():
 
 def test_generation_is_deterministic():
     assert generate_for_lesson(3, 1, 4, _structure()) == generate_for_lesson(3, 1, 4, _structure())
+
+
+def test_answers_of_one_question_are_never_distractors_in_another():
+    structure = [
+        _verse(3, 1, ["alpha", "beta", "gamma", "delta", "epsilon", "zeta"]),
+        _verse(3, 2, ["eta", "theta", "iota", "kappa", "lambda", "mu"]),
+        _verse(3, 3, ["nu", "xi", "omicron", "pi", "rho", "sigma"]),
+        _verse(3, 4, ["tau", "upsilon", "phi", "chi", "psi", "omega"]),
+    ]
+    gloss = {(v["verse_key"], w["position"]): w["gloss"] for v in structure for w in v["words"]}
+    items = [i for i in generate_for_lesson(3, 1, 4, structure) if i["type"] == "multiple_choice"]
+    assert len(items) >= 2
+    answers = {gloss[(i["content_references"]["verse_key"], i["content_references"]["word_position"])]
+               for i in items}
+    for item in items:
+        refs = item["content_references"]
+        for d in refs["distractors"]:
+            assert gloss[(d["verse_key"], d["position"])] not in answers
+
+
+def test_glosses_with_the_same_meaning_are_not_used_together():
+    structure = [
+        _verse(3, 1, ["the Victory", "mercy", "light", "guidance", "path", "book"]),
+        _verse(3, 2, ["and the Victory", "(the) Victory", "sky", "earth", "sea", "night"]),
+    ]
+    gloss = {(v["verse_key"], w["position"]): w["gloss"] for v in structure for w in v["words"]}
+    for item in generate_for_lesson(3, 1, 2, structure):
+        if item["type"] != "multiple_choice":
+            continue
+        refs = item["content_references"]
+        picks = [(refs["verse_key"], refs["word_position"])] + [
+            (d["verse_key"], d["position"]) for d in refs["distractors"]]
+        cores = [gloss_core(gloss[p]) for p in picks]
+        assert len(set(cores)) == len(cores)

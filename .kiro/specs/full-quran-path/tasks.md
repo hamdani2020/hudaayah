@@ -52,8 +52,20 @@ Nothing here is started. Review requirements and design first.
 - [ ] C1 Run `generate_lessons --dry-run` for all surahs; owner reviews the report
       (counts, sizes, longest chunks).
 - [ ] C2 Generate drafts for the first batch (shortest surahs); reviewer checks
-      lessons and exercises per surah.
+      lessons and exercises per surah. Drafts for all 114 surahs are generated (1,935
+      lessons). Reviewer sheet: `manage.py review_report --surah N ...`. Waiting for the
+      reviewer; see the generator findings below.
 - [ ] C3 Set `MIN_SUPPORTED_APP_VERSION` to the release with M9 and M10, then publish reviewed surahs in "shortest first" order with the admin action.
+
+### Generator fixes after the first-batch review sheet
+Drafts were regenerated (1,935 lessons, 8,847 exercises) after these generator changes:
+- Glosses made only of function words ("Indeed, We", "Did not", "against them") count as
+  particles and are not used as targets or distractors.
+- Words with the same meaning once prefixes and pronouns are ignored ("Allah" and
+  "(is) Allah") are never used together.
+- An answer of one question is never a distractor in another question of the lesson.
+Still for the reviewer: near-synonyms with different words, and QF's own glosses.
+Backup of the old draft rows: `~/hudaayah-drafts-before-regen.sql` (no Quran text).
 
 ## Steering
 - [x] S1 Update product, tech, structure and quran-content-rules steering for the move

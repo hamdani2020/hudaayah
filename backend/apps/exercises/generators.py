@@ -21,29 +21,49 @@ MAX_WORD_ORDER = 2
 MAX_VOCAB = 3
 DISTRACTORS = 3
 
-# Function words (by QF English gloss) that make poor vocabulary questions.
-PARTICLE_GLOSSES = frozenset({
-    "and", "in", "of", "the", "to", "from", "that", "is", "are", "was", "were", "he", "she",
-    "it", "they", "we", "you", "i", "not", "no", "who", "whom", "which", "what", "those",
-    "these", "this", "on", "with", "for", "by", "indeed", "then", "so", "but", "or", "if",
-    "when", "as", "an", "a", "his", "her", "their", "our", "your", "my", "him", "them",
-    "us", "me", "has", "have", "be", "will", "shall", "upon", "over", "about", "until",
-    "than", "O", "Verily", "Surely", "[and]", "[of]", "[the]", "[in]", "[to]", "[is]",
+# Function words in QF's English glosses. A gloss made only of these (for example
+# "Indeed, We", "Did not", "against them", "(of) this") is a particle phrase and makes
+# a poor vocabulary question.
+FUNCTION_WORDS = frozenset({
+    "and", "or", "but", "so", "then", "thus", "indeed", "verily", "surely", "certainly",
+    "if", "when", "while", "until", "than", "as", "that", "those", "these", "this", "who",
+    "whom", "which", "what", "whoever", "whatever", "o", "oh", "not", "no", "nor", "never",
+    "did", "do", "does", "didnt", "is", "are", "was", "were", "be", "been", "has", "have",
+    "had", "will", "shall", "would", "can", "except", "without", "of", "in", "on", "upon",
+    "over", "under", "to", "from", "with", "by", "for", "at", "about", "against", "between",
+    "among", "after", "before", "the", "a", "an", "it", "its", "he", "she", "they", "we",
+    "you", "i", "me", "him", "her", "them", "us", "his", "their", "our", "your", "my",
+    "there", "here", "also", "only", "all", "any", "some", "such",
+})
+# Words ignored when deciding whether two glosses mean the same thing, so that
+# "and the Victory", "(the) Victory" and "the Victory" count as one.
+_PREFIX_WORDS = frozenset({
+    "and", "so", "then", "the", "a", "an", "of", "in", "to", "with", "by", "for", "from", "on",
+    "is", "are", "was", "were", "be", "his", "her", "its", "their", "our", "your", "my",
 })
 MIN_CONTENT_LETTERS = 3  # Arabic words of 1-2 letters are particles/prepositions.
 
-_NORMALISE = re.compile(r"[^\w\s]", re.UNICODE)
+_NON_WORD = re.compile(r"[^\w\s]", re.UNICODE)
+
+
+def _tokens(gloss: str) -> list[str]:
+    return _NON_WORD.sub(" ", (gloss or "").lower()).split()
 
 
 def _norm(gloss: str) -> str:
-    return _NORMALISE.sub("", (gloss or "").lower()).strip()
+    return " ".join(_tokens(gloss))
+
+
+def gloss_core(gloss: str) -> str:
+    """The gloss without prefixes and brackets: what the word means, for comparing."""
+    return " ".join(t for t in _tokens(gloss) if t not in _PREFIX_WORDS)
 
 
 def is_particle(word: dict) -> bool:
-    gloss = _norm(word.get("gloss", ""))
-    if not gloss:
+    tokens = _tokens(word.get("gloss", ""))
+    if not tokens:
         return True  # no gloss: cannot ask about it
-    if gloss in {_norm(g) for g in PARTICLE_GLOSSES}:
+    if all(t in FUNCTION_WORDS for t in tokens):
         return True
     return word.get("letters", 0) < MIN_CONTENT_LETTERS
 
@@ -103,23 +123,25 @@ def word_orders(verses: list[dict], rng: random.Random) -> list[dict]:
 def vocabulary(lesson_verses: list[dict], surah_verses: list[dict], rng: random.Random) -> list[dict]:
     """Vocabulary multiple choice: pick the meaning of one word.
 
-    Targets: content words of the lesson whose gloss is unique within the lesson.
+    Targets: content words of the lesson whose meaning is unique within the lesson.
     Distractors: other content words from the lesson first, then the surah, with a
-    different gloss from the target and from each other. Near-synonyms are left to the
-    reviewer.
+    different meaning (gloss core) from the target and from each other. A word that is
+    the answer to any question of this lesson is never used as a distractor, so one
+    question cannot give away another. Near-synonyms are left to the reviewer.
     """
     def entries(verses):
         for v in verses:
             for w in v["words"]:
                 if not is_particle(w):
                     yield {"verse_key": v["verse_key"], "position": w["position"],
-                           "gloss": _norm(w["gloss"])}
+                           "core": gloss_core(w["gloss"])}
 
     lesson_words = list(entries(lesson_verses))
     counts: dict[str, int] = {}
     for w in lesson_words:
-        counts[w["gloss"]] = counts.get(w["gloss"], 0) + 1
-    targets = _spaced([w for w in lesson_words if counts[w["gloss"]] == 1], MAX_VOCAB)
+        counts[w["core"]] = counts.get(w["core"], 0) + 1
+    targets = _spaced([w for w in lesson_words if counts[w["core"]] == 1], MAX_VOCAB)
+    answer_cores = {t["core"] for t in targets}
 
     lesson_keys = {(w["verse_key"], w["position"]) for w in lesson_words}
     surah_only = [w for w in entries(surah_verses) if (w["verse_key"], w["position"]) not in lesson_keys]
@@ -127,15 +149,15 @@ def vocabulary(lesson_verses: list[dict], surah_verses: list[dict], rng: random.
     out = []
     for target in targets:
         chosen: list[dict] = []
-        used = {target["gloss"]}
+        used = {target["core"]} | answer_cores
         for pool in (lesson_words, surah_only):
-            candidates = [w for w in pool if w["gloss"] not in used]
+            candidates = [w for w in pool if w["core"] not in used]
             rng.shuffle(candidates)
             for cand in candidates:
-                if cand["gloss"] in used:
+                if cand["core"] in used:
                     continue
                 chosen.append(cand)
-                used.add(cand["gloss"])
+                used.add(cand["core"])
                 if len(chosen) == DISTRACTORS:
                     break
             if len(chosen) == DISTRACTORS:

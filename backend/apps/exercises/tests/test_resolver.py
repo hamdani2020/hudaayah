@@ -16,8 +16,9 @@ pytestmark = pytest.mark.django_db
 
 
 def _word(pos, arabic, gloss):
+    # QF glosses sometimes carry trailing spaces.
     return {"position": pos, "char_type_name": "word", "text_qpc_hafs": arabic,
-            "translation": {"text": gloss}}
+            "translation": {"text": gloss + " "}}
 
 
 class _FakeQF:
@@ -95,7 +96,7 @@ def test_vocab_resolves_options_and_hides_answer(qf, lesson):
     cfg = resolve_config(ex)
     assert cfg["quran_word"] == {"arabic": "A2"}
     assert {o["id"]: o["text"] for o in cfg["options"]} == {
-        "o1": "gloss A2", "o2": "gloss B1", "o3": "gloss A4"}
+        "o1": "gloss A2", "o2": "gloss B1", "o3": "gloss A4"}  # trimmed
     assert public_references(ex) == {}
     assert "answer_key" not in ExerciseSerializer(ex).data
 

@@ -91,7 +91,8 @@ def resolve_config(exercise: Exercise) -> dict:
         return cache[verse_key].get(position, {})
 
     options = [
-        {"id": option_id, "text": ((word(vk, pos).get("translation") or {}).get("text") or "")}
+        {"id": option_id,
+         "text": ((word(vk, pos).get("translation") or {}).get("text") or "").strip()}
         for option_id, (vk, pos) in zip(cfg["option_ids"], targets)
     ]
     return {
