@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../learn/data/learn_repository.dart';
 import '../data/review_models.dart';
 import '../data/review_repository.dart';
 
@@ -48,7 +49,8 @@ class _ReviewSessionScreenState extends ConsumerState<ReviewSessionScreen> {
           if (items.isEmpty || _index >= items.length) {
             return _Done(onBack: () {
               ref.invalidate(dueReviewsProvider);
-              context.go('/home');
+              ref.invalidate(learnSummaryProvider);
+              context.canPop() ? context.pop() : context.go('/home');
             });
           }
           final item = items[_index];

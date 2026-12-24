@@ -36,7 +36,11 @@ REF="${1:-$GIT_BRANCH}"
 PRIVACY_SERVER_NAME="${PRIVACY_SERVER_NAME:-privacy.hudaayah.xyz}"
 APP_SERVER_NAME="${APP_SERVER_NAME:-app.hudaayah.xyz}"
 
-export SERVER_NAME PRIVACY_SERVER_NAME APP_SERVER_NAME APP_ENV_FILE LETSENCRYPT_EMAIL   # consumed by the compose file
+# Docker caches the image's `apt-get upgrade` layer, which would then never see Debian
+# security fixes released later. A new value each day rebuilds that layer on deploy.
+APT_REFRESH="$(date -u +%F)"
+
+export SERVER_NAME PRIVACY_SERVER_NAME APP_SERVER_NAME APP_ENV_FILE LETSENCRYPT_EMAIL APT_REFRESH   # consumed by the compose file
 
 # --- 1) Sync source -------------------------------------------------------------
 if [ ! -d "$APP_DIR/.git" ]; then

@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
 import '../../application/journey_presenter.dart';
 
-/// A single row in the "Your Learning Journey" list. Shows one of four states:
-/// completed, in progress, up next (Start) or locked (muted, lock icon).
-/// Presentational: [data] is derived by `journeyTileFor`.
+/// A single lesson row. Shows one of three states: completed, in progress or
+/// up next (Start). Every lesson is open. Presentational: [data] comes from
+/// `journeyTileForLesson`.
 class LessonJourneyTile extends StatelessWidget {
   const LessonJourneyTile({
     super.key,
@@ -19,7 +19,6 @@ class LessonJourneyTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final locked = data.state == JourneyTileState.locked;
     final content = Padding(
       padding: const EdgeInsets.all(14),
       child: Row(
@@ -49,7 +48,7 @@ class LessonJourneyTile extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(AppTheme.radiusXl),
         onTap: onTap,
-        child: locked ? Opacity(opacity: 0.65, child: content) : content,
+        child: content,
       ),
     );
   }
@@ -66,11 +65,6 @@ class _Leading extends StatelessWidget {
           Icons.check_circle,
           AppTheme.primaryFixed,
           AppTheme.primary
-        ),
-      JourneyTileState.locked => (
-          Icons.lock_outline,
-          AppTheme.surfaceContainerHigh,
-          AppTheme.onSurfaceVariant
         ),
       _ => (
           Icons.auto_stories,
@@ -110,11 +104,6 @@ class _StateChip extends StatelessWidget {
           'Start',
           AppTheme.primaryFixed,
           AppTheme.primary
-        ),
-      JourneyTileState.locked => (
-          'Locked',
-          AppTheme.surfaceContainerHigh,
-          AppTheme.onSurfaceVariant
         ),
     };
     return Container(

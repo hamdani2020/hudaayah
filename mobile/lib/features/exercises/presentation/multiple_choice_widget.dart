@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/theme.dart';
 import '../../../core/widgets/option_card.dart';
 import '../data/exercise_models.dart';
 
@@ -31,11 +32,16 @@ class _MultipleChoiceWidgetState extends State<MultipleChoiceWidget> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final options = ((widget.exercise.config['options'] as List?) ?? []).cast<Map>();
+    final quranWord = widget.exercise.quranWordArabic;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(widget.exercise.prompt, style: theme.textTheme.headlineSmall),
+        if (quranWord != null) ...[
+          const SizedBox(height: 16),
+          _QuranWord(arabic: quranWord),
+        ],
         const SizedBox(height: 16),
         for (var i = 0; i < options.length; i++)
           Padding(
@@ -57,6 +63,31 @@ class _MultipleChoiceWidgetState extends State<MultipleChoiceWidget> {
           child: const Text('Check'),
         ),
       ],
+    );
+  }
+}
+
+/// The Quran word being asked about. Shown on its own, as Quran text, apart
+/// from our question (content layers stay separate). Arabic is never altered.
+class _QuranWord extends StatelessWidget {
+  const _QuranWord({required this.arabic});
+  final String arabic;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('quran_word'),
+      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+      ),
+      child: Text(
+        arabic,
+        textAlign: TextAlign.center,
+        textDirection: TextDirection.rtl,
+        style: AppTextStyles.arabicAyahLg,
+      ),
     );
   }
 }

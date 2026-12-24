@@ -25,6 +25,11 @@ from apps.common.errors import AppError, UpstreamError
 logger = logging.getLogger(__name__)
 
 _TOKEN_CACHE_KEY = "qf:access_token"
+
+
+def _env_key(key: str) -> str:
+    """Prefix a cache key with QF_ENV so pre-live and production never share entries."""
+    return f"{settings.QF_ENV}:{key}"
 _TOKEN_SKEW_SECONDS = 60  # refresh a minute before expiry
 _HTTP_TIMEOUT = (5, 15)  # (connect, read) seconds
 
@@ -34,6 +39,7 @@ _HTTP_TIMEOUT = (5, 15)  # (connect, read) seconds
 HIDDEN_RECITER_IDS = frozenset({173})
 RECITER_STYLE_OVERRIDES = {12: "Muallim (teaching)"}
 DEFAULT_RECITER_ID = 7
+DEFAULT_TRANSLATION_ID = 85
 _CHAPTER_AUDIO_CACHE_VERSION = "v1"
 
 
@@ -50,6 +56,14 @@ def _text(value) -> str:
     if isinstance(value, dict):
         value = value.get("name")
     return value.strip() if isinstance(value, str) else ""
+
+
+def _arabic_letter_count(text: str) -> int:
+    """Count base Arabic letters (diacritics and marks excluded)."""
+    return sum(
+        1 for ch in text
+        if "\u0621" <= ch <= "\u063a" or "\u0641" <= ch <= "\u064a" or ch == "\u0671"
+    )
 
 
 def _verse_number(verse_key: str) -> int:
@@ -166,12 +180,12 @@ class QuranFoundationClient:
         if not token:
             raise UpstreamError()
 
-        cache.set(_TOKEN_CACHE_KEY, token, timeout=max(expires_in - _TOKEN_SKEW_SECONDS, 30))
+        cache.set(_env_key(_TOKEN_CACHE_KEY), token, timeout=max(expires_in - _TOKEN_SKEW_SECONDS, 30))
         return token
 
     def _get_token(self, *, force_refresh: bool = False) -> str:
         if not force_refresh:
-            cached = cache.get(_TOKEN_CACHE_KEY)
+            cached = cache.get(_env_key(_TOKEN_CACHE_KEY))
             if cached:
                 return cached
         return self._request_token()
@@ -194,7 +208,7 @@ class QuranFoundationClient:
             resp = _do(token)
             if resp.status_code == 401:
                 # Clear cached token, re-request once, retry once.
-                cache.delete(_TOKEN_CACHE_KEY)
+                cache.delete(_env_key(_TOKEN_CACHE_KEY))
                 resp = _do(self._get_token(force_refresh=True))
         except requests.RequestException:
             logger.warning("QF content request failed (network): %s", path)
@@ -219,6 +233,7 @@ class QuranFoundationClient:
         raise UpstreamError()
 
     def _cached_get(self, cache_key: str, path: str, params: dict | None = None) -> dict:
+        cache_key = _env_key(cache_key)
         hit = cache.get(cache_key)
         if hit is not None:
             return hit
@@ -241,6 +256,70 @@ class QuranFoundationClient:
             f"verses/by_chapter/{chapter_id}",
             {"page": page},
         )
+
+    def get_chapter_verses(
+        self, chapter_id: int, page: int, per_page: int, translation_id: int = DEFAULT_TRANSLATION_ID
+    ) -> dict:
+        """One page of a chapter with words and one translation, in a single QF call.
+
+        Returns the raw QF `{verses, pagination}`. Cached 1 week per page.
+        """
+        return self._cached_get(
+            f"qf:chapter_verses:v1:{chapter_id}:{translation_id}:{per_page}:{page}",
+            f"verses/by_chapter/{chapter_id}",
+            {
+                "words": "true",
+                "translations": translation_id,
+                "page": page,
+                "per_page": per_page,
+                "fields": "text_qpc_hafs,text_uthmani",
+                "word_fields": "text_qpc_hafs,text_uthmani,transliteration",
+            },
+        )
+
+    def get_chapter_structure(self, chapter_id: int) -> list[dict]:
+        """Compact per-ayah structure of a chapter, for curriculum generation.
+
+        `[{verse_key, verse_number, ruku, words: [{position, gloss, letters}]}]`, only
+        real words (the ayah-number marker is dropped). `gloss` is QF's word
+        translation; `letters` is the number of Arabic letters. No Arabic text is kept.
+        One QF call per chapter. Cached 1 week.
+        """
+        key = _env_key(f"qf:structure:v1:{chapter_id}")
+        hit = cache.get(key)
+        if hit is not None:
+            return hit
+        raw = self._content_get(
+            f"verses/by_chapter/{chapter_id}",
+            {
+                "words": "true",
+                "per_page": 300,
+                "fields": "verse_key",
+                "word_fields": "text_uthmani",
+            },
+        )
+        verses = []
+        for v in raw.get("verses") or []:
+            words = []
+            for w in v.get("words") or []:
+                if w.get("char_type_name") != "word":
+                    continue
+                gloss = (w.get("translation") or {}).get("text") or ""
+                words.append({
+                    "position": w.get("position"),
+                    "gloss": gloss.strip(),
+                    "letters": _arabic_letter_count(w.get("text_uthmani") or w.get("text") or ""),
+                })
+            verses.append({
+                "verse_key": v.get("verse_key"),
+                "verse_number": v.get("verse_number") or _verse_number(v.get("verse_key", "")),
+                "ruku": v.get("ruku_number"),
+                "words": words,
+            })
+        if (raw.get("pagination") or {}).get("total_pages", 1) > 1:
+            raise QFContentError("Unexpected paging for chapter structure.", code="qf_bad_response")
+        cache.set(key, verses, timeout=self.cache_ttl)
+        return verses
 
     def get_translation(self, verse_key: str, translation_id: int) -> dict:
         return self._cached_get(
@@ -274,7 +353,7 @@ class QuranFoundationClient:
         Merges `resources/chapter_reciters` (chapter files) with `resources/recitations`
         (per-ayah files). Hidden reciters are removed. Cached 1 week.
         """
-        key = "qf:reciters:v1"
+        key = _env_key("qf:reciters:v1")
         hit = cache.get(key)
         if hit is not None:
             return hit
@@ -329,7 +408,7 @@ class QuranFoundationClient:
         (QF `duration` is rounded to whole seconds). `has_timings` means at least one
         usable verse has word timings; callers check `usable` for their own verse range.
         """
-        key = f"qf:chapter_audio:{_CHAPTER_AUDIO_CACHE_VERSION}:{reciter_id}:{chapter}:{int(bool(segments))}"
+        key = _env_key(f"qf:chapter_audio:{_CHAPTER_AUDIO_CACHE_VERSION}:{reciter_id}:{chapter}:{int(bool(segments))}")
         hit = cache.get(key)
         if hit is not None:
             return hit

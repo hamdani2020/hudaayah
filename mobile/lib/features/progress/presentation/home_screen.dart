@@ -6,16 +6,19 @@ import '../../../app/theme.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/widgets/hudaayah_top_bar.dart';
 import '../../authentication/application/auth_controller.dart';
+import '../../learn/data/learn_repository.dart';
+import '../../learn/presentation/widgets/continue_card.dart';
+import '../../quran_reader/data/surah_repository.dart';
 import '../../review/data/review_repository.dart';
 import '../application/journey_presenter.dart';
 import '../data/progress_models.dart';
 import '../data/progress_repository.dart';
 import 'widgets/habit_card.dart';
-import 'widgets/lesson_journey_tile.dart';
 
 /// Home Dashboard — matches the Stitch home screen (04): fixed top bar + streak
 /// chip, greeting, the "Today's Sacred Habit" card with an honest progress ring
-/// and "Continue Reading", the learning journey list, and the QF attribution.
+/// and "Continue Reading", a Continue card with a link to the Learn tab, and
+/// the QF attribution.
 /// Out-of-scope mockup widgets with no data source ("Word of the Day", live
 /// Hijri date, Adhkar reminder) are intentionally omitted. Presentational: all
 /// provider/controller wiring is preserved.
@@ -44,6 +47,7 @@ class HomeScreen extends ConsumerWidget {
                   onRefresh: () async {
                     ref.invalidate(progressSummaryProvider);
                     ref.invalidate(dueReviewsProvider);
+                    ref.invalidate(learnSummaryProvider);
                     await ref.read(progressSummaryProvider.future);
                   },
                   child: ListView(
@@ -59,7 +63,7 @@ class HomeScreen extends ConsumerWidget {
                             : Padding(
                                 padding: const EdgeInsets.only(bottom: 16),
                                 child: OutlinedButton.icon(
-                                  onPressed: () => context.go('/review'),
+                                  onPressed: () => context.push('/review'),
                                   icon: const Icon(Icons.schedule),
                                   label: Text('Review ${items.length} word'
                                       '${items.length == 1 ? '' : 's'}'),
@@ -67,11 +71,7 @@ class HomeScreen extends ConsumerWidget {
                               ),
                         orElse: () => const SizedBox.shrink(),
                       ),
-                      Text('Your Learning Journey',
-                          style: theme.textTheme.headlineSmall
-                              ?.copyWith(color: AppTheme.primary)),
-                      const SizedBox(height: 10),
-                      _JourneyList(lessons: summary.lessons),
+                      const _ContinueSection(),
                       const SizedBox(height: 24),
                       Center(
                         child: Text(
@@ -108,7 +108,7 @@ class HomeScreen extends ConsumerWidget {
 
     final focus = focusLesson(lessons);
     if (focus == null) {
-      // Every lesson is locked (should not happen: the first is always open).
+      // Nothing to focus on yet (no lessons published).
       return HabitCard(
         title: 'Start Learning',
         subtitle: 'Your first lesson is waiting',
@@ -160,43 +160,38 @@ class _Greeting extends StatelessWidget {
   }
 }
 
-class _JourneyList extends StatelessWidget {
-  const _JourneyList({required this.lessons});
-  final List<LessonProgress> lessons;
+/// Continue card (next unfinished lesson in the chosen order) and a link to the
+/// Learn tab. Hidden while loading or when there is no lesson to continue.
+class _ContinueSection extends ConsumerWidget {
+  const _ContinueSection();
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    if (lessons.isEmpty) {
-      return Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Text('Start your first lesson to begin your journey.',
-              style: theme.textTheme.bodyMedium),
-        ),
-      );
-    }
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cont = ref.watch(learnSummaryProvider).valueOrNull?.continueLesson;
+    final surahs = ref.watch(surahsListProvider).valueOrNull ?? const [];
+    final name = cont == null
+        ? ''
+        : (surahs.where((s) => s.number == cont.surah).firstOrNull?.nameEn ?? '');
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final l in lessons) ...[
-          Builder(builder: (_) {
-            final data = journeyTileFor(l);
-            return LessonJourneyTile(
-              data: data,
-              onTap: () {
-                if (data.state == JourneyTileState.locked) {
-                  ScaffoldMessenger.of(context)
-                    ..hideCurrentSnackBar()
-                    ..showSnackBar(
-                        SnackBar(content: Text(data.lockedMessage ?? '')));
-                } else {
-                  context.push('/reader/${data.lessonId}');
-                }
-              },
-            );
-          }),
+        if (cont != null) ...[
+          ContinueCard(
+            lesson: cont,
+            surahName: name,
+            onTap: () => context.push('/reader/${cont.lessonId}'),
+          ),
           const SizedBox(height: 8),
         ],
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            key: const Key('see_all_lessons'),
+            onPressed: () => context.go('/learn'),
+            icon: const Icon(Icons.school_outlined),
+            label: const Text('See all lessons'),
+          ),
+        ),
       ],
     );
   }

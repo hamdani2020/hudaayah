@@ -18,9 +18,6 @@ class LessonProgress {
   /// Distinct exercises answered in the current attempt.
   final int exercisesAnswered;
 
-  /// Title of the lesson before this one; used in the locked message.
-  final String? previousTitle;
-
   const LessonProgress({
     required this.lessonId,
     required this.title,
@@ -35,7 +32,6 @@ class LessonProgress {
     this.completedAt,
     this.exercisesTotal = 0,
     this.exercisesAnswered = 0,
-    this.previousTitle,
   });
 
   factory LessonProgress.fromJson(Map<String, dynamic> j) => LessonProgress(
@@ -54,14 +50,12 @@ class LessonProgress {
             : null,
         exercisesTotal: (j['exercises_total'] as num?)?.toInt() ?? 0,
         exercisesAnswered: (j['exercises_answered'] as num?)?.toInt() ?? 0,
-        previousTitle: j['previous_title'] as String?,
       );
 
   bool get isCompleted => state == 'completed';
   bool get isInProgress => state == 'in_progress';
-  bool get isLocked => state == 'locked';
 
-  /// Next lesson to start: unlocked but not begun.
+  /// Next lesson to start: open but not begun.
   bool get isUpNext => state == 'available';
 
   /// Display name, preferring the seeded English surah name.

@@ -49,3 +49,35 @@ class LegalPageView(TemplateView):
         context["contact_email"] = settings.CONTACT_EMAIL
         context["last_updated"] = self.last_updated
         return context
+
+
+def parse_version(raw) -> tuple[int, ...] | None:
+    """`"1.2.3+7"` -> (1, 2, 3). None when it is not a dotted number."""
+    try:
+        parts = str(raw).split("+")[0].strip().split(".")
+        return tuple(int(p) for p in parts) if parts and all(p.isdigit() for p in parts) else None
+    except (TypeError, ValueError):
+        return None
+
+
+class AppConfigView(APIView):
+    """GET /app-config/?version=1.1.1 — minimum supported app version (public).
+
+    Lets older apps show an update prompt. `update_required` is only true when the
+    caller sent a readable `version` below the configured minimum.
+    """
+
+    authentication_classes: list = []
+    permission_classes: list = []
+
+    def get(self, request):
+        from django.conf import settings
+
+        minimum = (settings.MIN_SUPPORTED_APP_VERSION or "").strip()
+        wanted, current = parse_version(minimum), parse_version(request.query_params.get("version"))
+        required = bool(wanted and current and current < wanted)
+        return Response({
+            "min_supported_version": minimum or None,
+            "update_required": required,
+            "update_url": settings.PLAY_STORE_URL or None,
+        })

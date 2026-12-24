@@ -44,6 +44,25 @@ class Ayah {
     this.textHasAyahNumber = false,
   });
 
+  /// Surah-reader pages carry audio as one block, not per-ayah URLs. The ayah
+  /// play button needs a non-null URL; in chapter mode it is ignored (the
+  /// verse timing is used), in per-ayah mode it is the verse's own file.
+  Ayah withPlayableAudio(LessonAudio? audio) {
+    if (audioUrl != null || audio == null) return this;
+    final verse = audio.verse(verseKey);
+    if (verse == null) return this;
+    final url = audio.isChapter ? audio.chapterUrl : verse.audioUrl;
+    if (url == null) return this;
+    return Ayah(
+      verseKey: verseKey,
+      arabic: arabic,
+      translation: translation,
+      audioUrl: url,
+      words: words,
+      textHasAyahNumber: textHasAyahNumber,
+    );
+  }
+
   factory Ayah.fromJson(Map<String, dynamic> j) => Ayah(
         verseKey: j['verse_key'] as String,
         arabic: j['arabic'] as String?,

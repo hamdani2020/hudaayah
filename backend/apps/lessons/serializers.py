@@ -2,10 +2,24 @@ from rest_framework import serializers
 
 from apps.exercises.serializers import ExerciseSerializer
 
+from .display import chapter_meta_or_empty, display_title, surah_fields
 from .models import Lesson
 
 
-class LessonListItemSerializer(serializers.ModelSerializer):
+class _ChapterNamesMixin:
+    """Fill surah chrome and the display title from QF chapters (cached per request)."""
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        meta = self.context.get("_chapter_meta")
+        if meta is None:
+            meta = self.context["_chapter_meta"] = chapter_meta_or_empty()
+        data.update(surah_fields(instance, meta))
+        data["title"] = display_title(instance, meta)
+        return data
+
+
+class LessonListItemSerializer(_ChapterNamesMixin, serializers.ModelSerializer):
     """Lightweight catalog entry for the surah list (GET /lessons/).
 
     Presentational metadata only — NO QF verse content (that's fetched per-lesson
@@ -24,7 +38,7 @@ class LessonListItemSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class LessonSerializer(serializers.ModelSerializer):
+class LessonSerializer(_ChapterNamesMixin, serializers.ModelSerializer):
     """Lesson metadata + assembled QF content + published exercises.
 
     `content` is injected by the view (fetched live from QF); it is not a model

@@ -2,6 +2,7 @@
 from pathlib import Path
 
 import environ
+from django.core.exceptions import ImproperlyConfigured
 
 # backend/ root (config/settings/base.py -> parents[2] == backend/)
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -26,6 +27,10 @@ CONTACT_EMAIL = env("CONTACT_EMAIL", default="hamdanialhassangandi2020@gmail.com
 # Leave PLAY_STORE_URL empty until the app is public on Google Play; the page then
 # shows "Coming soon to Google Play" instead of a link.
 PLAY_STORE_URL = env("PLAY_STORE_URL", default="")
+# Oldest app version still supported, e.g. "1.2.0". Empty means no minimum. Older apps
+# are asked to update (GET /app-config/). Raise it before publishing content that older
+# apps cannot show well.
+MIN_SUPPORTED_APP_VERSION = env("MIN_SUPPORTED_APP_VERSION", default="")
 LEGAL_BASE_URL = env("LEGAL_BASE_URL", default="https://privacy.hudaayah.xyz")
 
 # Tester sign-up on the landing page. The browser posts straight to this Google Form;
@@ -148,8 +153,10 @@ _QF_HOSTS = {
         "api": "https://apis.quran.foundation",
     },
 }
-QF_AUTH_BASE = _QF_HOSTS.get(QF_ENV, _QF_HOSTS["prelive"])["auth"]
-QF_API_BASE = _QF_HOSTS.get(QF_ENV, _QF_HOSTS["prelive"])["api"]
+if QF_ENV not in _QF_HOSTS:
+    raise ImproperlyConfigured(f"QF_ENV must be one of {sorted(_QF_HOSTS)}, got {QF_ENV!r}")
+QF_AUTH_BASE = _QF_HOSTS[QF_ENV]["auth"]
+QF_API_BASE = _QF_HOSTS[QF_ENV]["api"]
 
 # QF audio files are returned as paths relative to this CDN host.
 QF_AUDIO_CDN_BASE = env("QF_AUDIO_CDN_BASE", default="https://verses.quran.foundation")

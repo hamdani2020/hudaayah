@@ -40,6 +40,14 @@ class Exercise {
       );
 
   String get prompt => config['prompt'] as String? ?? '';
+
+  /// Arabic of the Quran word a vocabulary question asks about, or null.
+  /// Sent by the server as `config.quran_word.arabic`.
+  String? get quranWordArabic {
+    final w = config['quran_word'];
+    final arabic = w is Map ? w['arabic'] : null;
+    return (arabic is String && arabic.isNotEmpty) ? arabic : null;
+  }
 }
 
 /// Result of submitting one answer.
