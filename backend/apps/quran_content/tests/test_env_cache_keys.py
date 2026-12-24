@@ -24,7 +24,8 @@ class EnvCacheKeyTests(SimpleTestCase):
                 self.assertEqual(client.get_chapters(), {"env": "production"})
                 self.assertEqual(get.call_count, 1)
 
-    @override_settings(QF_ENV="prelive")
+    # CI has no QF credentials, so the test supplies its own (no network is used).
+    @override_settings(QF_ENV="prelive", QF_CLIENT_ID="test-id", QF_CLIENT_SECRET="test-secret")
     def test_token_cached_per_env(self):
         client = QuranFoundationClient()
         with mock.patch("apps.quran_content.client.requests.post") as post:
@@ -32,6 +33,7 @@ class EnvCacheKeyTests(SimpleTestCase):
             post.return_value.json.return_value = {"access_token": "pre", "expires_in": 3600}
             self.assertEqual(client._get_token(), "pre")
         with override_settings(QF_ENV="production"):
+            client = QuranFoundationClient()
             with mock.patch("apps.quran_content.client.requests.post") as post:
                 post.return_value.status_code = 200
                 post.return_value.json.return_value = {"access_token": "prod", "expires_in": 3600}

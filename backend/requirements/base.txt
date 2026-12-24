@@ -1,7 +1,7 @@
 # Core backend — pinned for reproducible Docker builds
 # Django 5.2 is the LTS release (5.1 is out of support). Security updates come via
 # Dependabot; CI's pip-audit fails on known vulnerabilities.
-Django==5.2.19
+Django==5.2.20
 djangorestframework==3.18.3
 psycopg[binary]==3.2.3
 django-environ==0.11.2
