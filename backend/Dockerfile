@@ -7,9 +7,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# `apt-get upgrade` pulls Debian security fixes released after the base image was
-# built (e.g. libzstd1 deb13u1). Docker caches this layer, and a cached layer never
-# sees newer fixes. Pass a new APT_REFRESH value (CI passes today's date) to rebuild it.
 ARG APT_REFRESH=0
 RUN echo "apt refresh: ${APT_REFRESH}" \
     && apt-get update \
