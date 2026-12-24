@@ -2,6 +2,18 @@
   "_comment": "Single source of release notes. Newest first. The app shows these in 'What's new'; fastlane turns the entry matching pubspec.yaml's version into the Play 'What's new' text (max 500 characters). Every release needs an entry.",
   "entries": [
     {
+      "version": "1.2.0",
+      "new": [
+        "Read and listen to all 114 surahs",
+        "Choose Shortest first or Mushaf order",
+        "New Learn tab with every lesson, grouped by surah",
+        "Open any lesson: nothing is locked",
+        "The Read tab remembers the surah you last opened",
+        "Vocabulary questions show the Arabic word you are asked about"
+      ],
+      "fixed": []
+    },
+    {
       "version": "1.1.1",
       "new": [],
       "fixed": [

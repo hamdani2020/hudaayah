@@ -122,10 +122,10 @@
       {
         "capability": "fs_write",
         "match": [
-          "backend/**",
-          "mobile/**",
-          "design/**",
-          ".kiro/**"
+          "./backend/**",
+          "./mobile/**",
+          "./design/**",
+          "./.kiro/**"
         ],
         "effect": "allow"
       },
@@ -143,8 +143,8 @@
     ]
   },
   "kiroUpgrade": {
-    "revision": 3,
-    "fingerprint": "sha256:f63759153a1b10eb7817718dbaae151daf7c769a47f4c44668c0b69154e1584e",
+    "revision": 5,
+    "fingerprint": "sha256:ce803a8b47b7601164c35b586722555894641343e39286718c2b847f27b21eff",
     "source": "sha256:760892ef1726a1d6d1783b9798222d828699c12803bf4fb177610f8eac81d8d7"
   }
 }
